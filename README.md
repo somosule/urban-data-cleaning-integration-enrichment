@@ -59,7 +59,7 @@ Run `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) and com
 |---|---|---|
 | `data/raw/311_requests_2025.csv.gz` | `9e1881bf1961fc22d9544f094541e330201f65460252824e8a6049d913063ef8` | 518,841 (20 columns) |
 | `data/raw/yelp/yelp_academic_dataset_business.json` | `392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f` | 150,346 (14,504 in Philadelphia) |
-| `data/raw/yelp/yelp_academic_dataset_review.json` | *(to be added by Sarah)* | 6,990,280 (966,267 for Philadelphia businesses) |
+| `data/raw/yelp/yelp_academic_dataset_review.json` | `a4edc050d14eec25373a75e7ee211d42f49f14f47230837d8c7849eb9c5f2f96` | 6,990,280 (966,267 for Philadelphia businesses) |
 
 After `python -m src.acquire`, check the Philadelphia review file has **966,267** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
 
