@@ -1,0 +1,21 @@
+# ---- Data: only the 311 snapshot and boundary files are committed (tested) ----
+data/*
+!data/raw/
+data/raw/*
+!data/raw/311_requests_2025.csv.gz
+!data/raw/boundaries/
+*.json
+*.parquet
+*.csv.gz
+!data/raw/311_requests_2025.csv.gz
+
+# ---- Python and tools ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+.vscode/
+*.pkl

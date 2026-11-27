@@ -1,0 +1,84 @@
+# Group Project 3: Urban Data Cleaning, Integration, and Enrichment with Python
+
+Philadelphia 311 complaints and Yelp businesses (DATA 5010). A reproducible Python pipeline that cleans, enriches and integrates Philadelphia 311 service requests (2025) with Yelp business and review data, then analyses complaints in relation to the local business environment, using classical methods only (rule-based processing, classical statistics and classical NLP; no deep learning).
+
+**Team:** Sarah Omosule (project manager), Patrick Sheehan (main developer), Henrietta (Lead Data Analyst).
+
+## Repository structure
+
+```
+run_pipeline.py        run every stage in order: python run_pipeline.py [--stage STAGE]
+src/
+  config.py            all paths and agreed settings
+  utils.py             stage_timer, log_shape (shared by all stages)
+  acquire.py           Phase 1: load and document the raw data
+  clean_311.py         Phase 2: clean 311
+  clean_yelp.py        Phase 2: clean Yelp businesses
+  text_features.py     Phase 2: complaint summaries and review text features
+  integrate_geo.py     Phase 3: Strategy A (geospatial)
+  integrate_features.py Phase 3: Strategy B (feature-based)
+  integrate_hybrid.py  Phase 3: Strategy C (hybrid) and the comparison
+  analysis.py          Phase 4: analysis and findings
+tests/                 one test file per module (unittest)
+docs/                  data_contract.md, decisions.md, profile_findings.md, keyword map
+notebooks/             data profile notebook
+data/raw/              original data, never modified (only the 311 snapshot and boundaries are committed)
+data/processed/        everything the pipeline produces (not committed)
+results/tables/        result tables (committed)
+results/figures/       figures (committed)
+reports/               report drafts
+```
+
+## Set-up
+
+1. Accept the GitHub invite, then clone the repo and open the folder in VS Code.
+2. Create and activate a virtual environment, install packages and the NLTK data:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   python -m nltk.downloader stopwords wordnet
+   ```
+3. Check the set-up: `python -m unittest discover -v -s tests` (every test shows as skipped, no errors).
+
+## Data
+
+| Dataset | How to get it | Where it goes |
+|---|---|---|
+| Philadelphia 311 Requests for 2025 | **Included in the repo** as a compressed snapshot (public city data), downloaded 25 Nov 2026 from OpenDataPhilly | `data/raw/311_requests_2025.csv.gz` |
+| Boundary files (City Limits, ZIP codes, council districts, neighborhoods) | **Included in the repo** (public city data, OpenDataPhilly) | `data/raw/boundaries/` |
+| Yelp Open Dataset (business and review files) | **Each person downloads it** from https://www.yelp.com/dataset (clicking download accepts Yelp's Dataset Terms of Use; snapshot dated 19 Jan 2022). Unzip and keep only the two files below; delete user, tip and checkin. | `data/raw/yelp/yelp_academic_dataset_business.json` and `data/raw/yelp/yelp_academic_dataset_review.json` |
+
+**Yelp data is never committed, uploaded or shared** (Yelp's licence is non-transferable and forbids distributing the data). `.gitignore` blocks it; before every commit run `git status` and check no `.json` or `.parquet` file appears.
+
+### Check you have identical data
+
+Run `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) and compare:
+
+| File | SHA-256 | Rows |
+|---|---|---|
+| `data/raw/311_requests_2025.csv.gz` | `9e1881bf1961fc22d9544f094541e330201f65460252824e8a6049d913063ef8` | 518,841 (20 columns) |
+| `data/raw/yelp/yelp_academic_dataset_business.json` | `392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f` | 150,346 (14,504 in Philadelphia) |
+| `data/raw/yelp/yelp_academic_dataset_review.json` | *(to be added by Sarah)* | 6,990,280 (966,267 for Philadelphia businesses) |
+
+After `python -m src.acquire`, check the Philadelphia review file has **966,267** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
+
+## Running the pipeline
+
+```bash
+python run_pipeline.py                 # all stages
+python run_pipeline.py --stage clean   # one stage: acquire, clean, text, integrate, analyze
+```
+
+Runtime and peak memory for each stage are written to `results/tables/runtime_log.csv`; row and column counts after every step to `results/tables/row_counts.csv`.
+
+## Outputs
+
+*(Completed before submission: one line per file in `results/`, and a data dictionary for `integrated_sample.csv`.)*
+
+## How we work
+
+- One file, one owner. One task = one branch = one pull request.
+- Fill in the pull request template. Sarah reviews and merges every pull request within 24 hours; Patrick and Henrietta both review Sarah's.
+- Record every design choice in `docs/decisions.md`; follow the column names and rules in `docs/data_contract.md`.
+- Naming rule: shared functions are public in `utils.py`; each stage's main steps are public functions in its own file; internal helpers start with `_`. Never import another person's private functions.

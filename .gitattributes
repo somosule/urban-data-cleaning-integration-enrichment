@@ -1,0 +1,10 @@
+# Store text files with LF line endings so Windows and Mac teammates
+# don't see whole files as "changed" just because of line endings.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.xlsx binary
+*.docx binary
+*.pptx binary
