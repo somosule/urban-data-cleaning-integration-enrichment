@@ -43,8 +43,18 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
 | `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
 | `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | 1,000 rows (seed 42); no business names, addresses or review text |
+| `COMPLAINT_NEAREST` | analysis (H6) | `service_request_id, complaint_type, zipcode, district, month, nearest_business_id, nearest_distance_m, nearest_category_group, nearest_is_open, n_within_100m, n_within_200m, top_c_business_id, top_c_category_group` (not committed) |
+| `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (committed: counts only) |
+| `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
 
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group scores between 0 and 1.
+
+## Complaint groups (D21)
+
+`BUSINESS_RELATED_TYPES`, `NON_BUSINESS_TYPES` and `SANITATION_TYPES` in `src/config.py` are the only
+definitions of these groups. Never retype the lists in a stage file; import them from config.
+"Real complaints" exclude Information Requests, "Service Not Needed" and duplicates (D05).
+See `docs/analysis_plan.md`.
 
 ## Category groups (priority order, D08)
 

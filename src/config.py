@@ -37,6 +37,10 @@ INTEGRATED = DATA_PROCESSED / "integrated_dataset.pkl"   # full file, not commit
 INTEGRATED_SAMPLE = TABLES / "integrated_sample.csv"     # 1,000 rows, committed
 INTEGRATED_SUMMARY = TABLES / "integrated_summary.csv"
 KEYWORD_MAP = ROOT / "docs" / "strategy_b_keyword_map.csv"
+AREA_SUMMARY_ZIP = TABLES / "area_summary_zip.csv"           # committed (counts per area only)
+AREA_SUMMARY_DISTRICT = TABLES / "area_summary_district.csv" # committed
+COMPLAINT_NEAREST = DATA_PROCESSED / "complaint_nearest.pkl" # not committed
+FINDINGS = TABLES / "findings.csv"
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [
@@ -58,3 +62,26 @@ REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
 RANDOM_SEED = 42
 SAMPLE_ROWS = 1000               # D15
+
+# ---- Analysis settings (docs/analysis_plan.md; D00, D18, D21) ----
+SIGNIFICANCE_LEVEL = 0.05        # D18
+CONCENTRATION_TOP_SHARE = 0.10   # RQ1: share of complaints in the top 10% of ZIPs
+NEAREST_RADIUS_M = 100           # RQ3: beyond this, "No business within 100 m"
+NO_NEARBY_BUSINESS = "No business within 100 m"
+MIN_AREA_KM2 = 1.0               # RQ2 sensitivity: drop ZIPs smaller than this
+PROJECTED_CRS = "EPSG:32618"     # metres, for areas in km2
+RESTAURANT_GROUP = "Food & Restaurants"  # RQ4
+
+# Complaint groups (D21). Names are service_type values in the 2025 file.
+BUSINESS_RELATED_TYPES = [
+    "Sanitation Violation", "Dumpster Violation", "Illegal Dumping", "Short Dumping",
+    "Unlicensed Business Complaint", "Vendor Complaint", "Restaurant or Commercial Complaint",
+]
+NON_BUSINESS_TYPES = [
+    "Pothole Repair", "Street Light Outage", "Alley Light Outage", "Traffic Signal Emergency",
+    "Stop Sign Repair", "Street Trees", "Icy Road Surface", "Inlet Cleaning",
+    "Cave-In Repair", "Ditch Repair", "Hydrant Knocked Down",
+]
+SANITATION_TYPES = [
+    "Sanitation Violation", "Dumpster Violation", "Illegal Dumping", "Short Dumping",
+]

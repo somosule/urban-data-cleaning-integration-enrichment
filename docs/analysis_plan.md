@@ -1,0 +1,250 @@
+# Analysis plan
+
+Owner: Sarah (S6). Used by: Henrietta (H6 analysis.py, H7 figures), Patrick (P3 to P5 match tables).
+Decisions: D00 (research questions), D13 (time mismatch), D18 (statistical tests), D21 (complaint groups).
+
+This file says what each research question means, which data answers it, how it is tested and
+which chart goes in the report. If you change a method, change it here first.
+
+---
+
+## 1. The research questions
+
+| # | Question | Type of answer |
+|---|---|---|
+| RQ1 | How concentrated are 2025 complaints, where are they, and how do they vary through the year? | Descriptive |
+| RQ2 | Do ZIP codes with higher business density have more complaints per km², and is the link stronger for business-related complaints than for other complaints? | Statistically supported |
+| RQ3 | Does the mix of complaint types differ by the category of the nearest business? | Statistically supported |
+| RQ4 (secondary) | Among restaurants, do businesses whose reviews mention cleanliness more often have more sanitation complaints nearby? | Statistically supported |
+
+RQ1 to RQ3 cover the three analyses the brief lists in Phase 4 (hotspots, business density vs
+complaint frequency, complaint patterns near different business categories). RQ4 uses the review
+text feature from H5, so the NLP feeds into a finding rather than only into the pipeline.
+
+The brief asks us to say clearly which findings are descriptive and which are statistically
+supported. Every row in `results/tables/findings.csv` carries one of those two labels (section 5).
+
+---
+
+## 2. Shared rules for all four questions
+
+**Which complaints count.** "Real complaints" are the cleaned 311 rows (CLEAN_311) after:
+- Information Requests removed (D05; 285,476 rows, 55% of the file),
+- "Service Not Needed" removed (2,172 rows; it records an outcome, not a problem),
+- duplicates removed (D05; same complaint type, address and Eastern-time day).
+
+Rows without a valid location are kept for counts by type and month, but left out of anything
+that needs a place (maps, ZIP rates, distances).
+
+**Complaint groups (D21).** Two fixed lists, stored in `src/config.py` so everyone uses the same ones:
+
+| Group | Complaint types (service_type) | Rows before cleaning |
+|---|---|---|
+| Business-related | Sanitation Violation, Dumpster Violation, Illegal Dumping, Short Dumping, Unlicensed Business Complaint, Vendor Complaint, Restaurant or Commercial Complaint | 36,532 |
+| Non-business (comparison) | Pothole Repair, Street Light Outage, Alley Light Outage, Traffic Signal Emergency, Stop Sign Repair, Street Trees, Icy Road Surface, Inlet Cleaning, Cave-In Repair, Ditch Repair, Hydrant Knocked Down | 39,004 |
+| Sanitation (RQ4 only) | Sanitation Violation, Dumpster Violation, Illegal Dumping, Short Dumping | 30,898 |
+
+Rubbish Collection, Recyclables Collection and Abandoned Vehicle are left out of both groups:
+they are mostly about households and streets, so they would blur the comparison.
+Counts are before deduplication and location checks; the report uses the after-cleaning counts.
+
+**Areas.** ZIP code is the main unit (53 ZIPs with complaints; enough for correlation tests).
+Council district (10) is a second view for maps only: 10 areas are too few for a test.
+Areas in km² come from the ZIP and district boundary files (H3), measured in a projected
+coordinate system in metres (EPSG:32618), not in latitude and longitude.
+
+**Businesses.** CLEAN_BUSINESS (S7): Philadelphia businesses inside the city boundary, duplicates
+removed, each with one category group (D08).
+
+**Time mismatch (D13).** Yelp ends in January 2022 and the complaints are from 2025. We treat Yelp
+as the long-run business environment of each area, not as a list of businesses open in 2025.
+Two checks: (1) every RQ2 to RQ4 result is re-run with open businesses only (`is_open == 1`);
+(2) RQ4 uses reviews from 2018 onwards only. If a result changes direction in the open-only run,
+the report says so.
+
+---
+
+## 3. Two tables answer everything
+
+Build these once; every chart and test is a filter on one of them.
+
+**Area table** (`results/tables/area_summary.csv`, one row per ZIP, and a second file per district):
+
+| Column | Meaning |
+|---|---|
+| `zipcode` (or `district`) | area ID |
+| `area_km2` | land area in km² |
+| `complaints`, `complaints_business`, `complaints_non_business` | counts of real complaints with a location |
+| `complaints_per_km2`, `business_complaints_per_km2`, `non_business_complaints_per_km2` | the rates above divided by area |
+| `businesses`, `businesses_open` | all and open-only businesses |
+| `businesses_per_km2`, `businesses_open_per_km2` | density |
+| `n_<category_group>` | businesses in each category group |
+
+This table is safe to commit: it holds counts per area only.
+
+**Nearest-business table** (`data/processed/complaint_nearest.pkl`, one row per complaint with a location; not committed):
+
+| Column | Meaning |
+|---|---|
+| `service_request_id` | complaint ID |
+| `complaint_type`, `zipcode`, `month` | from CLEAN_311 |
+| `nearest_business_id`, `nearest_distance_m` | the closest business (from MATCH_A, rank 1) |
+| `nearest_category_group` | its category group, or `No business within 100 m` if the closest is further than 100 m |
+| `n_within_100m`, `n_within_200m` | how many businesses are within each radius |
+| `nearest_is_open` | for the open-only check |
+| `top_c_business_id`, `top_c_category_group` | Strategy C's top-ranked business (P5), for the RQ3 comparison |
+
+---
+
+## 4. Each question in detail
+
+### RQ1: How concentrated are 2025 complaints, where are they, and how do they vary through the year?
+
+**What it means.** Are complaints spread evenly across the city, or packed into a few areas, and
+does this change by month or by complaint type?
+
+**How we answer it.**
+1. Complaints per km² by ZIP and by council district (area table).
+2. Concentration: the share of all complaints that fall in the top 10% of ZIPs by complaint
+   count. It reads as: "the top 5 of 53 ZIPs hold X% of complaints."
+3. The same map for each of the top 4 complaint types, to see whether hotspots differ by type.
+4. Monthly complaint counts for the top 5 complaint types (one groupby on `month`).
+
+**Test.** None: this question is descriptive. We describe patterns; we do not claim they are
+statistically different.
+
+**Charts.** Choropleth of complaints per km² by ZIP (main figure); district map (appendix);
+small multiples for the top 4 types; line chart of monthly counts.
+Optional: hexbin heatmap of complaint points.
+
+**Caveat.** Hotspots partly reflect where people live and travel, and who reports problems.
+311 measures reported problems, not all problems.
+
+---
+
+### RQ2: Do ZIP codes with higher business density have more complaints per km², and is the link stronger for business-related complaints?
+
+**What it means.** If businesses generate complaints (waste, dumping, vendors), complaints should
+rise with business density, and more so for business-related complaints than for potholes or
+street lights.
+
+**Why the comparison matters.** Busy central areas have more of everything: people, traffic,
+businesses and potholes. A single correlation could just mean "urban areas are urban", and we have
+no population data to control for that. Running the same test for non-business complaints gives a
+built-in comparison: if density relates equally to both, the link is general urban activity; if it
+is clearly stronger for business-related complaints, that is evidence of a business link.
+
+**How we answer it.**
+1. From the area table: `businesses_per_km2` against `business_complaints_per_km2`, then against
+   `non_business_complaints_per_km2`, then against all complaints.
+2. Spearman rank correlation for each (does not assume a straight line; robust to Center City outliers).
+3. Log-log OLS: `log(complaints_per_km2 + 1) ~ log(businesses_per_km2 + 1)`. The slope reads as an
+   elasticity: "a 10% higher business density goes with an X% higher complaint rate."
+4. Compare the two slopes: report both with 95% confidence intervals; if the intervals do not
+   overlap, the difference is supported. If they overlap, say the difference is not established.
+5. Re-run with open businesses only (D13).
+6. Sensitivity: drop ZIPs smaller than 1 km² (tiny ZIPs give extreme rates) and check the result holds.
+
+**Test and threshold (D18).** Spearman rho and OLS slope with p-values and 95% intervals; a result
+is "statistically supported" at p < 0.05.
+
+**Charts.** Scatter plot on log scales with both complaint groups in different colours and their
+fitted lines.
+
+**Caveats.** n is about 50 ZIPs, so estimates are imprecise. Neighbouring ZIPs are similar
+(spatial autocorrelation), which makes p-values look stronger than they are; we state this as a
+limitation rather than model it. Correlation, not causation.
+
+---
+
+### RQ3: Does the mix of complaint types differ by the category of the nearest business?
+
+**What it means.** Are complaints next to restaurants and bars a different kind of complaint
+(for example more sanitation and dumping) from those next to shops or services, or next to no
+business at all?
+
+**How we answer it.**
+1. Each complaint gets **one** category: `nearest_category_group` from the nearest-business table,
+   with "No business within 100 m" as the baseline group. One category per complaint keeps the
+   table simple; a complaint in Center City can have hundreds of businesses within 200 m.
+2. Cross-table of complaint type (top 8 types plus "Other") by nearest category group.
+3. Chi-square test of independence.
+4. Standardized residuals: which cells are much higher or lower than expected
+   (above +2 or below -2 is notable).
+5. Cramér's V for the strength of the difference. With over 200,000 located complaints almost any
+   difference is "significant", so V tells us whether it is large enough to matter
+   (about 0.1 small, 0.3 medium, 0.5 large).
+6. Re-run using Strategy C's top-ranked business (`top_c_category_group`) and compare: this shows
+   what the integration strategy changes and feeds the A/B/C comparison.
+7. Re-run with open businesses only (D13).
+
+**Test and threshold (D18).** Chi-square p < 0.05 and Cramér's V reported; residual cells beyond ±2
+named in the text.
+
+**Charts.** Heatmap of standardized residuals (complaint type by category group); stacked bar of
+complaint mix per category group.
+
+**Caveats.** "Nearest" is not "caused by"; a dumping complaint next to a restaurant may come from
+a house. Category groups are our grouping (D08), so results depend on it.
+
+---
+
+### RQ4 (secondary): Among restaurants, do businesses whose reviews mention cleanliness more often have more sanitation complaints nearby?
+
+**What it means.** Does what customers write in reviews line up with what the city hears about?
+This links the NLP (review text) to the 311 data.
+
+**How we answer it.**
+1. Restaurants only (`category_group == "Food & Restaurants"`), so we compare like with like.
+2. Only businesses with at least 10 reviews from 2018 onwards (`MIN_REVIEWS_FOR_FEATURES`,
+   `REVIEW_START_YEAR`), so the rate is not based on two or three reviews.
+3. `cleanliness_rate` from BUSINESS_TEXT (H5): the share of a business's reviews that mention
+   cleanliness words (the word list is set in D09).
+4. Sanitation complaints within 100 m of each business (counted from MATCH_A).
+5. Spearman correlation between the two.
+6. Because restaurants in busy areas have more complaints nearby whatever their reviews say,
+   also report the correlation after dividing by `n_within_100m` businesses, or check it holds
+   within ZIPs of similar density.
+
+**Test and threshold (D18).** Spearman rho with p-value; p < 0.05.
+
+**Charts.** Scatter (or binned means) of cleanliness rate against nearby sanitation complaints.
+
+**Caveats.** A weak or null result is still a valid finding and is reported as such. Reviews end in
+2022 (D13). Mentioning cleanliness can be praise or complaint; D09 decides whether we count
+negative mentions only.
+
+---
+
+## 5. Findings table
+
+`results/tables/findings.csv`, one row per finding, written by analysis.py:
+
+| Column | Example (format only, not real results) |
+|---|---|
+| `rq` | RQ2 |
+| `finding` | Business density is more strongly linked to business-related complaints than to other complaints |
+| `statistic` | Spearman rho = 0.62 vs 0.41 |
+| `p_value` | 0.001 |
+| `effect_size` | slope 0.8 (95% CI 0.6 to 1.0) |
+| `label` | `statistically supported` or `descriptive` |
+| `robust_open_only` | yes / no |
+
+Rule: a finding is `statistically supported` only if it has a test from section 4 with p < 0.05.
+Everything else, including all of RQ1, is `descriptive`.
+
+---
+
+## 6. Who does what
+
+| Step | Owner | Task |
+|---|---|---|
+| Boundary files and areas in km² | Henrietta | H3 |
+| Complaint groups in config.py | Sarah | S3 (this pull request) |
+| Category groups | Sarah | S7 |
+| MATCH_A with nearest 5 and counts within 100 m and 200 m | Patrick | P3 |
+| Strategy C top-ranked business | Patrick | P5 |
+| cleanliness_rate | Henrietta | H5 |
+| Area table, nearest-business table, tests, findings.csv | Henrietta | H6 |
+| Final figures | Henrietta | H7 |
+| Report sections and limitations | Sarah | S11 |

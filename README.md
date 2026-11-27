@@ -31,6 +31,8 @@ reports/               report drafts
 
 ## Set-up
 
+Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on your version, tell Sarah). Check with `python3 --version`. Package versions are pinned in `requirements.txt` so everyone gets the same results.
+
 1. Accept the GitHub invite, then clone the repo and open the folder in VS Code.
 2. Create and activate a virtual environment, install packages and the NLTK data:
    ```bash
@@ -39,7 +41,7 @@ reports/               report drafts
    pip install -r requirements.txt
    python -m nltk.downloader stopwords wordnet
    ```
-3. Check the set-up: `python -m unittest discover -v -s tests` (every test shows as skipped, no errors).
+3. Check the set-up: `python -m unittest discover -v -s tests` (no errors or failures; tests for stages not yet written show as skipped).
 
 ## Data
 
