@@ -137,8 +137,7 @@ def load_yelp_reviews(business_ids, path=None, chunksize=None):
     ids = set(business_ids)
     kept, total, n_chunks = [], 0, 0
     reader = pd.read_json(path, lines=True, chunksize=chunksize,
-                          dtype={"review_id": str, "user_id": str, "business_id": str, "text": str},
-                          convert_dates=False)
+                          dtype={"review_id": str, "user_id": str, "business_id": str, "text": str})
     with reader:
         for chunk in reader:
             total += len(chunk)
