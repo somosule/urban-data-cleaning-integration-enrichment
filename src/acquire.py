@@ -225,7 +225,7 @@ _SCHEMA_COMPARISON = [
      "Single label vs many labels", "Yelp grouped into about 9 category groups (D08); 311 uses service_type"),
     ("Time", "requested_datetime, closed_datetime (UTC, 2025)", "review date (local, 2005 to Jan 2022)",
      "Different time zones and years", "311 converted to America/New_York; time mismatch handled in D13"),
-    ("Free text", "status_notes (short); subject (empty)", "review text (median 84 words)",
+    ("Free text", "status_notes (short); subject (empty)", "review text (median 83 words)",
      "311 has almost no free text", "NLP is done on the Yelp reviews (H5)"),
     ("Status", "status (Open or Closed)", "is_open (1 or 0)",
      "Different meaning: request status vs business still trading", "Kept separately; is_open used for D13"),
