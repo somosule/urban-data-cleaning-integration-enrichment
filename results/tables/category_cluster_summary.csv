@@ -1,0 +1,10 @@
+cluster,top_labels,businesses,k,adjusted_rand_index,ari_min_across_seeds,ari_median_across_seeds,ari_max_across_seeds
+1,"Nightlife, Bars, Restaurants, American (New), Pubs",1326,9,0.463,0.256,0.39,0.465
+2,"Pizza, Restaurants, Italian, Sandwiches, Chicken Wings",677,9,0.463,0.256,0.39,0.465
+3,"Shopping, Fashion, Home & Garden, Women's Clothing, Jewelry",1647,9,0.463,0.256,0.39,0.465
+4,"Beauty & Spas, Hair Salons, Nail Salons, Hair Removal, Barbers",1062,9,0.463,0.256,0.39,0.465
+5,"Home Services, Real Estate, Apartments, Contractors, Real Estate Services",982,9,0.463,0.256,0.39,0.465
+6,"Food, Coffee & Tea, Restaurants, Bakeries, Specialty Food",2352,9,0.463,0.256,0.39,0.465
+7,"Restaurants, Chinese, American (New), Sandwiches, Fast Food",2721,9,0.463,0.256,0.39,0.465
+8,"Health & Medical, Doctors, Dentists, General Dentistry, Cosmetic Dentists",925,9,0.463,0.256,0.39,0.465
+9,"Automotive, Local Services, Active Life, Auto Repair, Hotels & Travel",2842,9,0.463,0.256,0.39,0.465
