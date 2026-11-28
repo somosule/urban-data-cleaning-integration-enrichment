@@ -9,27 +9,28 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | ID | Decision | Owner | Decide by | Task | Status |
 |---|---|---|---|---|---|
 | D00 | Research questions: four questions, RQ1 to RQ4 (below; full method in docs/analysis_plan.md) | Sarah | Fri 27 Nov | S3 | Proposed |
-| D01 | Study area: city Philadelphia (ignoring case and spaces), state PA, ZIP starting 191 (14,504 of 150,346 businesses), then coordinates checked inside the official city boundary in clean_yelp. City name alone gives 14,577; a lat/lon box gives 20,238 (suburbs and Camden NJ), both rejected | Sarah | Fri 27 Nov | S4 | Proposed |
+| D01 | Study area by location: a business is in Philadelphia if its coordinates fall inside the official City Limits boundary (14,565 of 150,346). The same location rule is used for the 311 data. Rejected: the address rule (city Philadelphia, state PA, ZIP 191xx: 14,504, missing 131 businesses inside the city with misspelled or neighbourhood city names and keeping 70 outside it) and a lat/lon box (20,238; suburbs and Camden NJ) | Sarah | Sat 28 Nov | S4 | Proposed |
 | D02 | 311 column check: all 18 expected columns present; 2 extra (service_type kept as the complaint type; gdb_geomattr_data 100% empty, dropped); subject 100% empty, dropped; column order differs (no effect) | Sarah | Fri 27 Nov | S4 | Proposed |
 | D03 | Invalid locations: swapped, zero or outside the city | Patrick | Sat 28 Nov | P2 | Open |
-| D04 | ZIP codes: format and invalid values | Patrick | Sat 28 Nov | P2 | Open |
+| D04 | ZIP codes: format and invalid values. Proposed in review of H3: assign ZIP and district by location (point in polygon) for both datasets; keep the typed ZIP as `zipcode_typed` | Patrick | Sat 28 Nov | P2 | Open |
 | D05 | 311 duplicates: what counts as the same event; excluding Information Requests | Patrick | Sat 28 Nov | P2 | Open |
 | D06 | 311 missing values: strategy per column | Patrick | Sat 28 Nov | P2 | Open |
 | D07 | Yelp duplicate listings | Sarah | Sun 29 Nov | S7 | Open |
-| D08 | Yelp category groups and the priority rule | Sarah | Sun 29 Nov | S7 | Open |
+| D08 | Yelp category groups and the priority rule, validated by the clustering check (D22) | Sarah | Sun 29 Nov | S7 | Open |
 | D09 | Text processing steps and text feature(s), including the cleanliness word list | Henrietta | Mon 30 Nov | H5 | Open |
 | D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
 | D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
 | D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Proposed |
-| D14 | Reading the large review file: stream in chunks of 200,000 and keep Philadelphia reviews only (966,267 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Proposed |
+| D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Proposed |
 | D15 | Official run and final dataset (proposed: commit a 1,000-row sample and summary, not the full file) | Sarah | Mon 30 Nov | A3 | Proposed |
-| D16 | District and neighborhood labels: which boundary files, or ZIP only | Henrietta | Fri 27 Nov | H3 | Open |
+| D16 | Areas: ZIP codes (48) and 2024 council districts (10); neighborhoods (159) if time allows. Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
 | D17 | Yelp missing values and invalid locations | Sarah | Sun 29 Nov | S7 | Open |
 | D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Proposed |
 | D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Proposed |
 | D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared | Patrick | Mon 30 Nov | P4 | Open |
 | D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Proposed |
+| D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
 
 ---
 
@@ -67,12 +68,17 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 
 ## D01: Study area (evidence)
 
-- Rule: `city` trimmed and lower-cased equals "philadelphia", `state` equals PA, `postal_code` starts with 191.
-- Result: 14,504 of 150,346 businesses.
-- Rejected: city name alone (14,577; 73 businesses use Philadelphia as a mailing name but sit outside
-  the city's ZIP codes); a latitude/longitude box (20,238; includes suburbs and Camden, NJ).
-- Next step (S7): keep only businesses whose coordinates fall inside the City Limits boundary (H3).
-- Source: `results/tables/dataset_summary.csv` from `python -m src.acquire`.
+- Rule: keep a business if its latitude and longitude fall inside the official City Limits boundary
+  (Henrietta's H3 file). The typed city, state and ZIP are not used.
+- Result: 14,565 of 150,346 businesses.
+- Why location and not the address: the address rule (city Philadelphia, state PA, ZIP 191xx) keeps
+  14,504, but misses 131 businesses inside the city whose city is misspelled or written as a
+  neighbourhood ("Philadephia", "Phila", "Manayunk", "Chestnut Hill") or whose ZIP is not 191xx, and
+  keeps 70 whose address says Philadelphia but whose point is outside the city. 14,434 are kept by both.
+- The brief suggests businesses "inside the city's boundary or ZIP codes"; the boundary is also the
+  rule used for the 311 data, so both datasets define Philadelphia the same way.
+- Rejected: a latitude/longitude box (20,238; a rectangle catches suburbs and Camden, NJ).
+- Source: `results/tables/study_area_check.csv` and `dataset_summary.csv` from `python -m src.acquire`.
 
 ## D02: 311 columns (evidence)
 
@@ -94,7 +100,7 @@ open-only run, the report says so. Optional: a 2021 robustness check (P8).
 
 - The review file (about 5 GB, 6,990,280 reviews) is read in chunks of 200,000 rows; each chunk is
   filtered to the Philadelphia business IDs and only matching rows are kept.
-- Result: 966,267 reviews (13.8%), saved as `data/processed/yelp_reviews_philly.parquet`.
+- Result: 965,305 reviews (13.8%), saved as `data/processed/yelp_reviews_philly.parquet`.
 - The 50,000-review sample was used for exploration only, never for results.
 
 ## D18: Statistical tests (proposed)
@@ -108,3 +114,17 @@ Fixed lists in `src/config.py` (`BUSINESS_RELATED_TYPES`, `NON_BUSINESS_TYPES`, 
 so every stage uses the same definitions. Rubbish Collection, Recyclables Collection and Abandoned
 Vehicle are in neither group, because they are mostly about households and streets.
 Full lists and row counts: `docs/analysis_plan.md`, section 2.
+
+## D16: Areas (agreed, pull request #2)
+
+Henrietta added four OpenDataPhilly boundary files: city limits (1 shape, 368.6 km²), ZIP codes (48),
+2024 council districts (10) and neighborhoods (159), all in EPSG:4326 with no invalid shapes. The ZIP
+polygons cover the whole city. In review we found PO-box ZIPs in both datasets with no polygon, so
+ZIP and district are assigned by location (D04, S7), and 70 Yelp businesses outside the city limits
+are dropped in S7.
+
+## D22: Clustering (proposed)
+
+The brief's learning outcomes include clustering, so we do two small analyses: a check of our
+category groups (does k-means on the Yelp category labels agree with D08?) and a grouping of ZIPs by
+their complaint mix for RQ1. Method, outputs and owners: `docs/analysis_plan.md`, section 5.

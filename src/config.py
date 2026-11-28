@@ -41,6 +41,8 @@ AREA_SUMMARY_ZIP = TABLES / "area_summary_zip.csv"           # committed (counts
 AREA_SUMMARY_DISTRICT = TABLES / "area_summary_district.csv" # committed
 COMPLAINT_NEAREST = DATA_PROCESSED / "complaint_nearest.pkl" # not committed
 FINDINGS = TABLES / "findings.csv"
+CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # committed (counts only)
+ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # committed
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [
@@ -71,6 +73,15 @@ NO_NEARBY_BUSINESS = "No business within 100 m"
 MIN_AREA_KM2 = 1.0               # RQ2 sensitivity: drop ZIPs smaller than this
 PROJECTED_CRS = "EPSG:32618"     # metres, for areas in km2
 RESTAURANT_GROUP = "Food & Restaurants"  # RQ4
+# Category groups in priority order (D08); the first match wins. Set in data_contract.md.
+CATEGORY_GROUPS = [
+    "Nightlife & Bars", "Food & Restaurants", "Retail", "Beauty & Personal Care",
+    "Health & Medical", "Automotive", "Home & Local Services", "Leisure & Culture", "Other",
+]
+CLUSTER_K_RANGE = (3, 6)         # D22: ZIP clusters, k chosen by silhouette score
+
+# Boundary file columns renamed on load (D16); the files themselves are never edited.
+BOUNDARY_COLUMN_RENAMES = {"CODE": "zipcode", "DISTRICT": "district", "LISTNAME": "neighborhood"}
 
 # Complaint groups (D21). Names are service_type values in the 2025 file.
 BUSINESS_RELATED_TYPES = [

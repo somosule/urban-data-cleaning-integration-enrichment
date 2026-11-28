@@ -1,7 +1,7 @@
 # Analysis plan
 
 Owner: Sarah (S6). Used by: Henrietta (H6 analysis.py, H7 figures), Patrick (P3 to P5 match tables).
-Decisions: D00 (research questions), D13 (time mismatch), D18 (statistical tests), D21 (complaint groups).
+Decisions: D00 (research questions), D13 (time mismatch), D16 (areas), D18 (statistical tests), D21 (complaint groups), D22 (clustering).
 
 This file says what each research question means, which data answers it, how it is tested and
 which chart goes in the report. If you change a method, change it here first.
@@ -48,13 +48,23 @@ Rubbish Collection, Recyclables Collection and Abandoned Vehicle are left out of
 they are mostly about households and streets, so they would blur the comparison.
 Counts are before deduplication and location checks; the report uses the after-cleaning counts.
 
-**Areas.** ZIP code is the main unit (53 ZIPs with complaints; enough for correlation tests).
-Council district (10) is a second view for maps only: 10 areas are too few for a test.
-Areas in km² come from the ZIP and district boundary files (H3), measured in a projected
+**Areas.** ZIP code is the main unit (48 ZIP areas in the boundary file; enough for correlation
+tests). Council district (10) is a second view for maps only: 10 areas are too few for a test.
+Areas in km² come from the ZIP and district boundary files (H3, D16), measured in a projected
 coordinate system in metres (EPSG:32618), not in latitude and longitude.
 
-**Businesses.** CLEAN_BUSINESS (S7): Philadelphia businesses inside the city boundary, duplicates
-removed, each with one category group (D08).
+**ZIP and district come from location, for both datasets.** Every complaint and business gets its
+`zipcode` and `district` from the boundary polygon its point falls in (point in polygon), not from
+the typed ZIP code. The typed ZIPs include PO-box and single-building ZIPs with no area on the map
+(13 complaints, for example 19110 and 19108, and 118 businesses, mostly 19176 and 19195), so this is
+the only way both datasets line up on the same 48 areas. The typed ZIP is kept as `zipcode_typed`
+for reference. When the boundary files are loaded, their columns are renamed to ours
+(`CODE` to `zipcode`, `DISTRICT` to `district`, `LISTNAME` to `neighborhood`); the files in
+`data/raw/boundaries/` are never edited.
+
+**Businesses.** CLEAN_BUSINESS (S7): the 14,565 businesses inside the City Limits boundary (D01;
+selected by location in acquire.py, the same rule as the 311 data), duplicates removed, each with
+one category group (D08).
 
 **Time mismatch (D13).** Yelp ends in January 2022 and the complaints are from 2025. We treat Yelp
 as the long-run business environment of each area, not as a list of businesses open in 2025.
@@ -106,15 +116,17 @@ does this change by month or by complaint type?
 **How we answer it.**
 1. Complaints per km² by ZIP and by council district (area table).
 2. Concentration: the share of all complaints that fall in the top 10% of ZIPs by complaint
-   count. It reads as: "the top 5 of 53 ZIPs hold X% of complaints."
+   count. It reads as: "the top 5 of 48 ZIPs hold X% of complaints."
 3. The same map for each of the top 4 complaint types, to see whether hotspots differ by type.
-4. Monthly complaint counts for the top 5 complaint types (one groupby on `month`).
+4. Monthly complaint counts, overall and for the top 5 complaint types (one groupby on `month`). Required.
+5. Types of area: the ZIP clusters from section 5 (k-means on each ZIP's complaint mix), shown as a
+   map, so RQ1 says not only where complaints are but what kinds of areas exist.
 
 **Test.** None: this question is descriptive. We describe patterns; we do not claim they are
 statistically different.
 
 **Charts.** Choropleth of complaints per km² by ZIP (main figure); district map (appendix);
-small multiples for the top 4 types; line chart of monthly counts.
+small multiples for the top 4 types; line chart of monthly counts; ZIP cluster map.
 Optional: hexbin heatmap of complaint points.
 
 **Caveat.** Hotspots partly reflect where people live and travel, and who reports problems.
@@ -216,7 +228,51 @@ negative mentions only.
 
 ---
 
-## 5. Findings table
+## 5. Clustering (D22)
+
+The brief's learning outcomes include "similarity measures and clustering", and cluster plots are one
+of its encouraged charts. Strategy B covers similarity; these two analyses cover clustering, one on
+text (business categories) and one on areas (complaint mix). Both use k-means from scikit-learn with
+`RANDOM_SEED` (42), so results repeat exactly.
+
+### 5a. Category clustering check (Sarah, S7)
+
+**Question it answers.** Do our rule-based category groups (D08) match the natural structure of
+Yelp's category labels, or did our grouping force businesses together that do not belong together?
+
+**How.**
+1. One text per business: its Yelp category labels joined together
+   (for example "Pizza, Italian, Restaurants").
+2. TF-IDF on those texts (each label treated as one token, so "Food Trucks" stays together).
+3. k-means with k equal to the number of category groups (`len(CATEGORY_GROUPS)`).
+4. Crosstab of k-means cluster against rule-based `category_group`.
+5. Agreement score: adjusted Rand index (ARI; 1 means identical groupings, 0 means no better than chance).
+6. Name each cluster by its top 5 TF-IDF labels.
+
+**Output.** `results/tables/category_cluster_check.csv` (the crosstab) and the ARI in `findings.csv`
+(label `descriptive`). Report: one paragraph and the crosstab as a heatmap; any group that splits
+across clusters, or any cluster that mixes groups, is discussed as a limitation of D08.
+
+### 5b. ZIP clusters by complaint mix (Henrietta, H6 and H7)
+
+**Question it answers.** What kinds of areas does Philadelphia have, by the problems residents
+report? For example, sanitation-heavy, infrastructure-heavy or vehicle-heavy areas.
+
+**How.**
+1. From CLEAN_311 (real complaints with a location), the share of each ZIP's complaints in each of
+   the top 8 complaint types plus "Other". Shares, not counts, so big ZIPs do not dominate.
+2. k-means for k = 3 to 6 (`CLUSTER_K_RANGE`); pick k with the highest silhouette score and report it.
+3. Name each cluster by the complaint types most above the city average in it.
+4. Optional: compare clusters on business density from the area table (a short table of means).
+
+**Output.** `results/tables/zip_clusters.csv` (`zipcode, cluster, cluster_name` plus the shares) and
+a map of ZIPs coloured by cluster for RQ1. Label `descriptive`.
+
+**Depends on.** Patrick's CLEAN_311 (P2) with location-based ZIPs. If P2 is late, this moves with it.
+
+---
+
+## 6. Findings table
 
 `results/tables/findings.csv`, one row per finding, written by analysis.py:
 
@@ -235,16 +291,22 @@ Everything else, including all of RQ1, is `descriptive`.
 
 ---
 
-## 6. Who does what
+## 7. Who does what
 
 | Step | Owner | Task |
 |---|---|---|
 | Boundary files and areas in km² | Henrietta | H3 |
 | Complaint groups in config.py | Sarah | S3 (this pull request) |
 | Category groups | Sarah | S7 |
+| Category clustering check (5a) | Sarah | S7 |
+| ZIP and district by location (311) | Patrick | P2 |
+| City Limits rule (Yelp) | Sarah | S4 (acquire.py) |
+| ZIP and district by location (Yelp) | Sarah | S7 |
 | MATCH_A with nearest 5 and counts within 100 m and 200 m | Patrick | P3 |
 | Strategy C top-ranked business | Patrick | P5 |
 | cleanliness_rate | Henrietta | H5 |
 | Area table, nearest-business table, tests, findings.csv | Henrietta | H6 |
+| ZIP clusters and cluster map (5b) | Henrietta | H6, H7 |
+| Monthly time series (RQ1) | Henrietta | H7 |
 | Final figures | Henrietta | H7 |
 | Report sections and limitations | Sarah | S11 |
