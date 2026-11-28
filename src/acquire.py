@@ -151,7 +151,7 @@ def load_yelp_reviews(business_ids, path=None, chunksize=None):
 
     The full file is about 5 GB, so it is never loaded at once: each chunk of
     YELP_CHUNKSIZE reviews is filtered and only matching rows are kept.
-    Returns the Philadelphia reviews (966,267 rows on the 2022 snapshot).
+    Returns the Philadelphia reviews (965,305 rows on the 2022 snapshot).
     """
     path = path or config.YELP_REVIEW
     chunksize = chunksize or config.YELP_CHUNKSIZE
