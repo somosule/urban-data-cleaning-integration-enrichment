@@ -3,7 +3,7 @@
 Public functions (see docs/data_contract.md):
     load_311()                 read the 311 snapshot as text (dtype=str)
     check_311_columns(df)      compare with the brief's 18 columns (D02)
-    load_yelp_business()       Philadelphia businesses: city, PA, ZIP 191xx (D01)
+    load_yelp_business()       Philadelphia businesses: point inside the City Limits boundary (D01)
     load_yelp_reviews(ids)     stream the review file in chunks, keep Philadelphia (D14)
     write_checksums()          SHA-256 and row counts of the input files
     write_dataset_summary()    sizes, formats, rows, columns, sources, dates
@@ -20,11 +20,13 @@ Outputs (data/processed is never committed; results/tables is):
     results/tables/dataset_summary.csv
     results/tables/schema_311.csv, schema_yelp_business.csv, schema_yelp_reviews.csv
     results/tables/schema_comparison.csv
+    results/tables/study_area_check.csv
 Nothing written to results/tables contains review text, user IDs, business
 names or addresses: the schema tables hold column-level counts only.
 """
 import hashlib
 
+import geopandas as gpd
 import pandas as pd
 
 from src import config
@@ -103,26 +105,45 @@ def check_311_columns(df, out_path=None):
 
 # ---------------------------------------------------------------- Yelp
 
-def load_yelp_business(path=None):
-    """Load Yelp businesses and keep Philadelphia (D01).
+def load_yelp_business(path=None, boundary_path=None, check_path=None):
+    """Load Yelp businesses and keep those inside Philadelphia (D01).
 
-    Rule: city is Philadelphia (ignoring case and spaces), state is PA and the
-    ZIP code starts with 191. On the 2022 snapshot this keeps 14,504 of 150,346.
-    The point-in-polygon check against the City Limits boundary is done later in
-    clean_yelp (S7), once the boundary files are in the repo.
+    Rule: a business is in the study area if its latitude and longitude fall
+    inside the official City Limits boundary (Henrietta's H3 file). The typed
+    city, state and ZIP are not used, so misspellings ("Philadephia", "Phila")
+    and neighbourhood names ("Manayunk") cannot drop a business, and businesses
+    whose address says Philadelphia but whose point is outside the city are left
+    out. The 311 data uses the same location rule (clean_311, P2).
+    On the 2022 snapshot this keeps 14,565 of 150,346 businesses.
+
+    Also writes study_area_check.csv, comparing this rule with the address rule
+    (city Philadelphia, state PA, ZIP 191xx), for the report.
     """
     path = path or config.YELP_BUSINESS
+    boundary_path = boundary_path or config.CITY_LIMITS
+    check_path = check_path or (config.TABLES / "study_area_check.csv")
     df = pd.read_json(path, lines=True, dtype={"postal_code": str})
     _ROW_COUNTS["yelp_business_raw"] = len(df)
     log_shape(df, "yelp_business", "loaded (all cities)")
-    city = df["city"].astype("string").str.strip().str.lower()
-    state = df["state"].astype("string").str.strip().str.upper()
-    zipcode = df["postal_code"].astype("string").str.strip()
-    keep = (city == "philadelphia") & (state == "PA") & zipcode.str.startswith(config.PHILLY_ZIP_PREFIX)
-    philly = df[keep.fillna(False)].reset_index(drop=True)
-    print(f"Yelp businesses: {len(philly):,} of {len(df):,} kept as Philadelphia "
-          f"(city name alone: {(city == 'philadelphia').sum():,})")
-    return log_shape(philly, "yelp_business", "Philadelphia filter (D01)")
+
+    inside = _inside_boundary(df["latitude"], df["longitude"], boundary_path)
+    address_rule = _address_rule(df)
+    philly = df[inside].reset_index(drop=True)
+
+    check = pd.DataFrame([
+        ("All businesses in the Yelp file", len(df)),
+        ("Address rule: city Philadelphia, state PA, ZIP 191xx", int(address_rule.sum())),
+        ("Boundary rule: point inside City Limits (used)", int(inside.sum())),
+        ("Kept by both rules", int((inside & address_rule).sum())),
+        ("Inside the city but missed by the address rule", int((inside & ~address_rule).sum())),
+        ("Address says Philadelphia but point outside the city", int((~inside & address_rule).sum())),
+    ], columns=["rule", "businesses"])
+    _write(check, check_path)
+    print(f"Yelp businesses: {len(philly):,} of {len(df):,} inside the City Limits "
+          f"(address rule would keep {int(address_rule.sum()):,}; "
+          f"{int((inside & ~address_rule).sum()):,} inside the city missed by it, "
+          f"{int((~inside & address_rule).sum()):,} outside the city kept by it)")
+    return log_shape(philly, "yelp_business", "inside City Limits (D01)")
 
 
 def load_yelp_reviews(business_ids, path=None, chunksize=None):
@@ -185,7 +206,7 @@ def write_dataset_summary(df311, business, reviews, out_path=None):
                      "Whole file; Information Requests are removed in clean_311"),
         _summary_row("Yelp businesses", "yelp", config.YELP_BUSINESS, "JSON lines",
                      _ROW_COUNTS.get("yelp_business_raw"), business.shape[1], len(business),
-                     "City Philadelphia, state PA, ZIP 191xx (D01)"),
+                     "Point inside the City Limits boundary (D01)"),
         _summary_row("Yelp reviews", "yelp", config.YELP_REVIEW, "JSON lines",
                      _ROW_COUNTS.get("yelp_review_raw"), reviews.shape[1], len(reviews),
                      f"Reviews of the {len(business):,} Philadelphia businesses, read in chunks (D14)"),
@@ -225,7 +246,7 @@ _SCHEMA_COMPARISON = [
      "Single label vs many labels", "Yelp grouped into about 9 category groups (D08); 311 uses service_type"),
     ("Time", "requested_datetime, closed_datetime (UTC, 2025)", "review date (local, 2005 to Jan 2022)",
      "Different time zones and years", "311 converted to America/New_York; time mismatch handled in D13"),
-    ("Free text", "status_notes (short); subject (empty)", "review text (median 83 words)",
+    ("Free text", "status_notes (short); subject (empty)", "review text (median 84 words)",
      "311 has almost no free text", "NLP is done on the Yelp reviews (H5)"),
     ("Status", "status (Open or Closed)", "is_open (1 or 0)",
      "Different meaning: request status vs business still trading", "Kept separately; is_open used for D13"),
@@ -262,6 +283,28 @@ def run():
 
 
 # ---------------------------------------------------------------- helpers
+
+def _inside_boundary(lat, lon, boundary_path):
+    """True for each point that falls inside the boundary polygon (missing points are False)."""
+    boundary = gpd.read_file(boundary_path).to_crs("EPSG:4326").union_all()
+    lat = pd.to_numeric(lat, errors="coerce")
+    lon = pd.to_numeric(lon, errors="coerce")
+    has_point = lat.notna() & lon.notna()
+    inside = pd.Series(False, index=lat.index)
+    points = gpd.GeoSeries(gpd.points_from_xy(lon[has_point], lat[has_point]),
+                           index=lat[has_point].index, crs="EPSG:4326")
+    inside[has_point] = points.within(boundary).values
+    return inside
+
+
+def _address_rule(df):
+    """The old text rule (city Philadelphia, state PA, ZIP 191xx), kept only for comparison."""
+    city = df["city"].astype("string").str.strip().str.lower()
+    state = df["state"].astype("string").str.strip().str.upper()
+    zipcode = df["postal_code"].astype("string").str.strip()
+    rule = (city == "philadelphia") & (state == "PA") & zipcode.str.startswith(config.PHILLY_ZIP_PREFIX)
+    return rule.fillna(False).astype(bool)
+
 
 def _empty_pct(series):
     """Percent of cells that are missing or blank text."""

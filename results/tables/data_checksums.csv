@@ -1,0 +1,4 @@
+dataset,file,size_mb,sha256
+311,data/raw/311_requests_2025.csv.gz,19.5,9e1881bf1961fc22d9544f094541e330201f65460252824e8a6049d913063ef8
+yelp_business,data/raw/yelp/yelp_academic_dataset_business.json,118.9,392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f
+yelp_review,data/raw/yelp/yelp_academic_dataset_review.json,5341.9,a4edc050d14eec25373a75e7ee211d42f49f14f47230837d8c7849eb9c5f2f96

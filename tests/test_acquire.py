@@ -36,15 +36,27 @@ class TestAcquire(unittest.TestCase):
         return path
 
     def _business_file(self):
+        # The test "city" is the square from (0, 0) to (1, 1).
         rows = [
-            {"business_id": "b1", "city": "Philadelphia", "state": "PA", "postal_code": "19103"},
-            {"business_id": "b2", "city": " philadelphia ", "state": "PA", "postal_code": "19147"},  # spaces and case
-            {"business_id": "b3", "city": "Philadelphia", "state": "PA", "postal_code": "19004"},  # outside city ZIPs
-            {"business_id": "b4", "city": "Philadelphia", "state": "NJ", "postal_code": "19103"},  # wrong state
-            {"business_id": "b5", "city": "Tampa", "state": "FL", "postal_code": "33602"},
-            {"business_id": "b6", "city": "Philadelphia", "state": "PA", "postal_code": ""},       # no ZIP
+            {"business_id": "b1", "city": "Philadelphia", "state": "PA", "postal_code": "19103", "latitude": 0.5, "longitude": 0.5},
+            {"business_id": "b2", "city": "Philadephia", "state": "PA", "postal_code": "19147", "latitude": 0.2, "longitude": 0.8},  # typo, inside: kept
+            {"business_id": "b3", "city": "Manayunk", "state": "PA", "postal_code": "19127", "latitude": 0.9, "longitude": 0.1},     # neighbourhood name, inside: kept
+            {"business_id": "b4", "city": "Philadelphia", "state": "PA", "postal_code": "19103", "latitude": 1.5, "longitude": 0.5},  # address says Philadelphia, outside: dropped
+            {"business_id": "b5", "city": "Tampa", "state": "FL", "postal_code": "33602", "latitude": 5.0, "longitude": 5.0},        # elsewhere: dropped
+            {"business_id": "b6", "city": "Philadelphia", "state": "PA", "postal_code": "19103", "latitude": None, "longitude": None},  # no point: dropped
         ]
         return self._write_jsonl("business.json", rows)
+
+    def _boundary_file(self):
+        import geopandas as gpd
+        from shapely.geometry import box
+        path = self.dir / "city.geojson"
+        gpd.GeoDataFrame(geometry=[box(0, 0, 1, 1)], crs="EPSG:4326").to_file(path, driver="GeoJSON")
+        return path
+
+    def _load_business(self):
+        return acquire.load_yelp_business(self._business_file(), boundary_path=self._boundary_file(),
+                                          check_path=self.dir / "study_area_check.csv")
 
     # ---- tests ----
     def test_load_311(self):
@@ -70,12 +82,20 @@ class TestAcquire(unittest.TestCase):
         self.assertIn("100% empty", table.loc["subject", "note"])
         self.assertEqual(len(table), len(config.EXPECTED_311_COLUMNS) + 1)
 
-    def test_load_yelp_business(self):
-        df = acquire.load_yelp_business(self._business_file())
-        self.assertEqual(sorted(df["business_id"]), ["b1", "b2"])
+    def test_load_yelp_business_uses_location(self):
+        df = self._load_business()
+        self.assertEqual(sorted(df["business_id"]), ["b1", "b2", "b3"])
+
+    def test_study_area_check(self):
+        self._load_business()
+        check = pd.read_csv(self.dir / "study_area_check.csv").set_index("rule")["businesses"]
+        self.assertEqual(check["Boundary rule: point inside City Limits (used)"], 3)
+        self.assertEqual(check["Address rule: city Philadelphia, state PA, ZIP 191xx"], 3)  # b1, b4, b6
+        self.assertEqual(check["Inside the city but missed by the address rule"], 2)      # b2, b3
+        self.assertEqual(check["Address says Philadelphia but point outside the city"], 2)  # b4, b6
 
     def test_load_yelp_business_keeps_zip_as_text(self):
-        df = acquire.load_yelp_business(self._business_file())
+        df = self._load_business()
         self.assertEqual(df.loc[df["business_id"] == "b1", "postal_code"].iloc[0], "19103")
 
     def test_load_yelp_reviews(self):

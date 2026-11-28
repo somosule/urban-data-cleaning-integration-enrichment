@@ -1,0 +1,21 @@
+column,in_brief,in_file,status,brief_position,file_position,empty_pct,note
+objectid,True,True,present,1,1,0.0,
+service_request_id,True,True,present,2,2,0.0,
+subject,True,True,present,3,17,100.0,Present but 100% empty; dropped in clean_311 (P2).
+status,True,True,present,4,3,0.0,
+status_notes,True,True,present,5,4,39.8,
+service_name,True,True,present,6,5,0.0,
+service_code,True,True,present,7,6,13.33,
+agency_responsible,True,True,present,8,7,0.0,
+service_notice,True,True,present,9,8,55.38,
+requested_datetime,True,True,present,10,9,0.0,
+updated_datetime,True,True,present,11,10,0.0,
+expected_datetime,True,True,present,12,11,56.73,
+closed_datetime,True,True,present,13,18,6.18,
+address,True,True,present,14,12,52.42,
+zipcode,True,True,present,15,13,53.44,
+media_url,True,True,present,16,14,89.84,
+lat,True,True,present,17,15,52.62,
+lon,True,True,present,18,16,52.62,
+gdb_geomattr_data,False,True,extra (not in brief),,19,100.0,Not in the brief. 100% empty; dropped in clean_311 (P2).
+service_type,False,True,extra (not in brief),,20,0.0,Not in the brief. Kept: used as the complaint type because subject is empty.

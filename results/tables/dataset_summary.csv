@@ -1,0 +1,4 @@
+dataset,source,downloaded,file,format,size_mb,rows_in_file,rows_kept,columns,scope
+311 service requests (2025),"https://opendataphilly.org/datasets/311-service-and-information-requests/ (311 Requests for 2025, CSV)",2026-11-25,data/raw/311_requests_2025.csv.gz,CSV (gzip),19.5,518841,518841,20,Whole file; Information Requests are removed in clean_311
+Yelp businesses,https://www.yelp.com/dataset (snapshot dated 2022-01-19),2026-11-25,data/raw/yelp/yelp_academic_dataset_business.json,JSON lines,118.9,150346,14565,14,Point inside the City Limits boundary (D01)
+Yelp reviews,https://www.yelp.com/dataset (snapshot dated 2022-01-19),2026-11-25,data/raw/yelp/yelp_academic_dataset_review.json,JSON lines,5341.9,6990280,965305,9,"Reviews of the 14,565 Philadelphia businesses, read in chunks (D14)"
