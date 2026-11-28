@@ -1,1 +1,44 @@
 complaint_type,category_group,keywords,rationale
+Abandoned Vehicle,Automotive,abandoned vehicle car parked tow tag plate,"Vehicles left on the street; the closest business type is car repair, dealers and parking"
+Rubbish Collection,No related category,rubbish trash garbage collection pickup bags bins,"Missed household trash pickup; mostly residential, so not linked to businesses (same as D21)"
+Illegal Dumping,Food & Restaurants,illegal dumping trash debris garbage bags mattress tires,Dumped waste; restaurants produce large volumes of trash
+Illegal Dumping,Home & Local Services,illegal dumping debris construction contractor tires,Contractors and renovation work are a common source of dumped debris
+Recyclables Collection,No related category,recycling recyclables collection pickup bins,Missed household recycling pickup; residential
+Property Maintenance Exterior,No related category,property maintenance exterior building facade,Condition of private buildings; not tied to a business type
+Graffiti Removal,No related category,graffiti removal wall paint,Vandalism on walls; can happen anywhere
+Sanitation Violation,Food & Restaurants,sanitation trash garbage dumpster grease dirty rodents smell,Commercial waste and hygiene violations are mostly from food businesses
+Sanitation Violation,Retail,sanitation trash garbage dumpster boxes waste,Shops also produce commercial waste
+Street Light Outage,No related category,street light outage dark lamp,City infrastructure
+Vacant Lot,No related category,vacant lot overgrown trash empty,Empty land; no business
+Other (Streets),No related category,street road other,General street issues
+Pothole Repair,No related category,pothole road repair,City infrastructure
+Property Maintenance Interior,No related category,property maintenance interior apartment landlord,Inside private homes
+Exterior High Weeds,No related category,weeds overgrown grass lot,Private property upkeep
+Traffic Signal Emergency,No related category,traffic signal light emergency,City infrastructure
+Unlicensed Business Complaint,Retail,unlicensed business license shop store selling,A business operating without a licence; most often shops
+Unlicensed Business Complaint,Food & Restaurants,unlicensed business license food selling,Unlicensed food selling is the next most common case
+Street Trees,No related category,street tree branch fallen,City trees
+Ditch Repair,No related category,ditch repair road trench,City infrastructure
+Vacant Property,No related category,vacant property abandoned building,Empty buildings; no business
+Work Underway without Permits,Home & Local Services,construction work permit contractor renovation,Building work by contractors and home services
+Cave-In Repair,No related category,cave in road sinkhole,City infrastructure
+Short Dumping,Home & Local Services,short dumping debris construction contractor,Dumping by contractors from trucks
+Short Dumping,Food & Restaurants,short dumping trash garbage waste,Commercial trash dumped from vehicles
+Dangerous Sidewalk,No related category,sidewalk dangerous broken pavement,City infrastructure
+Traffic (Other),No related category,traffic road cars,General traffic issues
+Smoke Detector,No related category,smoke detector home fire,Inside homes
+Inlet Cleaning,No related category,inlet storm drain clogged,City infrastructure
+Icy Road Surface,No related category,ice icy road snow,Weather
+Traffic Calming Request,No related category,traffic calming speed bump,Road safety requests
+Private Tree Complaint,No related category,private tree branch yard,Private property
+Broken Main Drain/Raw Sewage within Property,No related category,sewage drain broken property,Inside private property
+ROW,No related category,right of way sidewalk obstruction,Obstructions in the public right of way; not tied to one business type
+Homeless Encampment,No related category,homeless encampment tents,Social issue; not a business link
+Work Underway in violation of permit requirements,Home & Local Services,construction work permit violation contractor,Contractors working outside their permit
+Restaurant or Commercial Complaint,Food & Restaurants,restaurant commercial food kitchen complaint,Names restaurants directly
+Restaurant or Commercial Complaint,Nightlife & Bars,bar commercial late night complaint,Bars are the other main commercial target
+Vendor Complaint,Food & Restaurants,vendor street food truck cart selling,"Street vendors, mostly food"
+Vendor Complaint,Retail,vendor street selling goods stand,Street vendors selling goods
+Dumpster Violation,Food & Restaurants,dumpster overflowing trash grease commercial,"Commercial dumpsters, mostly behind restaurants"
+Dumpster Violation,Retail,dumpster overflowing trash commercial,Shops also use commercial dumpsters
+Licenses,Retail,license business permit,Business licence questions and complaints
