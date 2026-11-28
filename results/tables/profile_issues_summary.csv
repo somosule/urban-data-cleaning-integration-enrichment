@@ -1,0 +1,16 @@
+dataset,issue,evidence,cleaning_rule,decision
+311,"Information Requests (questions, not problems at a place)","285,476 rows (55.0% of the file); 18 have a blank service_type","Removed before analysis, identified by service_name",D05
+311,"Service Not Needed (records an outcome, not a problem)","2,172 rows","Flagged, and excluded from complaint analyses",D05
+311,Empty columns,"subject 100.0% empty, gdb_geomattr_data 100.0% empty",Dropped,D02
+311,Real complaints without coordinates,"1,291 (0.6% of real complaints), mostly administrative types",Kept with has_location = False; left out of maps and distances,D06
+311,Points outside the City Limits,23 complaints,"Location set to missing, has_location = False",D03
+311,Zero or swapped coordinates,"0 zero, 0 swapped",None found; the check stays in the cleaning code,D03
+311,ZIP codes missing or with no area on the map,"2,130 missing, 13 with no area (PO boxes, 88888)",ZIP and district assigned from location (point in polygon); typed ZIP kept as zipcode_typed,D04
+311,Repeat reports of the same problem,"9,061 extra rows same day, 15,907 same week; the city flagged only 35",Same complaint type + address + Eastern-time day counted once,D05
+311,Real complaints without an address,"1,110 rows",Kept but not deduplicated (the duplicate rule needs an address),D05
+Yelp,Duplicate business listings,23 listings,"Removed, one listing kept",D07
+Yelp,Messy category labels,"1,026 labels, median 4 per business",Grouped into 9 category groups by a priority rule,D08
+Yelp,Businesses with no categories or no street address,"9 with no categories, 522 with no street address",To be set in clean_yelp (location comes from coordinates),D17
+Yelp,Businesses closed since the snapshot,"4,026 closed",Kept; results re-run with open businesses only,D13
+Yelp,Reviews span many years before the 2025 complaints,2005-02-16 to 2022-01-19,Text features use reviews from 2018 onwards,D13
+Yelp,Businesses with few recent reviews,"5,509 of 14,565 have 10+ reviews from 2018",Text features only for businesses with at least 10 such reviews,D09
