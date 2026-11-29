@@ -13,7 +13,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D02 | 311 column check: all 18 expected columns present; 2 extra (service_type kept as the complaint type; gdb_geomattr_data 100% empty, dropped); subject 100% empty, dropped; column order differs (no effect) | Sarah | Fri 27 Nov | S4 | Proposed |
 | D03 | Invalid locations: swapped, zero or outside the city | Patrick | Sat 28 Nov | P2 | Open |
 | D04 | ZIP codes: format and invalid values. Proposed in review of H3: assign ZIP and district by location (point in polygon) for both datasets; keep the typed ZIP as `zipcode_typed` | Patrick | Sat 28 Nov | P2 | Open |
-| D05 | 311 duplicates: what counts as the same event; excluding Information Requests | Patrick | Sat 28 Nov | P2 | Open |
+| D05 | 311 duplicates: what counts as the same event; excluding Information Requests by `service_name` (285,476 rows; 18 have a blank `service_type`) | Patrick | Sat 28 Nov | P2 | Open |
 | D06 | 311 missing values: strategy per column | Patrick | Sat 28 Nov | P2 | Open |
 | D07 | Yelp duplicate listings | Sarah | Sun 29 Nov | S7 | Open |
 | D08 | Yelp category groups and the priority rule, validated by the clustering check (D22) | Sarah | Sun 29 Nov | S7 | Open |
@@ -41,8 +41,8 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
    monthly counts for the top complaint types. *Descriptive.*
 2. **RQ2:** Do ZIP codes with higher business density have more complaints per km², and is the link
    stronger for business-related complaints than for other complaints?
-   Spearman correlation and log-log regression, run separately for business-related and
-   non-business complaints. *Statistically supported if p < 0.05.*
+   Spearman correlation and log-log regression for business-related and non-business complaints;
+   the two slopes are compared with one stacked regression and an interaction term. *Statistically supported if p < 0.05.*
 3. **RQ3:** Does the mix of complaint types differ by the category of the nearest business?
    Each complaint takes the category of its nearest business within 100 m (or "no business within
    100 m"); chi-square, standardized residuals and Cramér's V. *Statistically supported if p < 0.05.*
@@ -54,7 +54,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 20-minute presentation.
 
 **Choices made:**
-- ZIP code is the main unit (about 50 areas, enough for tests); council district (10) is used for maps only.
+- ZIP code is the main unit (48 areas, enough for tests); council district (10) is used for maps only.
 - Rates are per km², because large ZIPs have more of everything.
 - RQ2 compares business-related with non-business complaints, because density and complaints both
   rise in busy areas and we have no population data. A stronger link for business-related
@@ -111,17 +111,18 @@ See `docs/analysis_plan.md`, section 4. Every finding in `results/tables/finding
 ## D21: Complaint groups (proposed)
 
 Fixed lists in `src/config.py` (`BUSINESS_RELATED_TYPES`, `NON_BUSINESS_TYPES`, `SANITATION_TYPES`),
-so every stage uses the same definitions. Rubbish Collection, Recyclables Collection and Abandoned
-Vehicle are in neither group, because they are mostly about households and streets.
+so every stage uses the same definitions. Most complaint types are in neither group (for example
+Abandoned Vehicle, Rubbish Collection, Graffiti Removal and Property Maintenance), because they are
+mostly about households, streets and buildings.
 Full lists and row counts: `docs/analysis_plan.md`, section 2.
 
 ## D16: Areas (agreed, pull request #2)
 
 Henrietta added four OpenDataPhilly boundary files: city limits (1 shape, 368.6 km²), ZIP codes (48),
 2024 council districts (10) and neighborhoods (159), all in EPSG:4326 with no invalid shapes. The ZIP
-polygons cover the whole city. In review we found PO-box ZIPs in both datasets with no polygon, so
-ZIP and district are assigned by location (D04, S7), and 70 Yelp businesses outside the city limits
-are dropped in S7.
+polygons cover the whole city. In review we found PO-box ZIPs (and the placeholder 88888) with no polygon,
+so ZIP and district are assigned by location for both datasets (D04, P2 and S7), and 70 Yelp
+businesses outside the city limits are dropped in S4 (acquire.py, D01).
 
 ## D22: Clustering (proposed)
 

@@ -29,7 +29,8 @@ supported. Every row in `results/tables/findings.csv` carries one of those two l
 ## 2. Shared rules for all four questions
 
 **Which complaints count.** "Real complaints" are the cleaned 311 rows (CLEAN_311) after:
-- Information Requests removed (D05; 285,476 rows, 55% of the file),
+- Information Requests removed by `service_name` (D05; 285,476 rows, 55% of the file). Filtering on
+  `service_type` would miss 18 of them, which have a blank `service_type`,
 - "Service Not Needed" removed (2,172 rows; it records an outcome, not a problem),
 - duplicates removed (D05; same complaint type, address and Eastern-time day).
 
@@ -44,18 +45,20 @@ that needs a place (maps, ZIP rates, distances).
 | Non-business (comparison) | Pothole Repair, Street Light Outage, Alley Light Outage, Traffic Signal Emergency, Stop Sign Repair, Street Trees, Icy Road Surface, Inlet Cleaning, Cave-In Repair, Ditch Repair, Hydrant Knocked Down | 39,004 |
 | Sanitation (RQ4 only) | Sanitation Violation, Dumpster Violation, Illegal Dumping, Short Dumping | 30,898 |
 
-Rubbish Collection, Recyclables Collection and Abandoned Vehicle are left out of both groups:
-they are mostly about households and streets, so they would blur the comparison.
+Most complaint types are in neither group, including the largest: Abandoned Vehicle, Rubbish
+Collection, Recyclables Collection, Graffiti Removal (9,867), Property Maintenance and Vacant Lot.
+They are mostly about households, streets and buildings, so they would blur the comparison. They
+still count in RQ1, RQ3 and the ZIP clusters.
 Counts are before deduplication and location checks; the report uses the after-cleaning counts.
 
 **Areas.** ZIP code is the main unit (48 ZIP areas in the boundary file; enough for correlation
 tests). Council district (10) is a second view for maps only: 10 areas are too few for a test.
-Areas in km² come from the ZIP and district boundary files (H3, D16), measured in a projected
-coordinate system in metres (EPSG:32618), not in latitude and longitude.
+Areas in km² are calculated in analysis.py (H6) from the ZIP and district boundary files (H3, D16),
+measured in a projected coordinate system in metres (EPSG:32618), not in latitude and longitude.
 
 **ZIP and district come from location, for both datasets.** Every complaint and business gets its
 `zipcode` and `district` from the boundary polygon its point falls in (point in polygon), not from
-the typed ZIP code. The typed ZIPs include PO-box and single-building ZIPs with no area on the map
+the typed ZIP code. The typed ZIPs include PO-box and single-building ZIPs, and the placeholder 88888, with no area on the map
 (13 complaints, for example 19110 and 19108, and 118 businesses, mostly 19176 and 19195), so this is
 the only way both datasets line up on the same 48 areas. The typed ZIP is kept as `zipcode_typed`
 for reference. When the boundary files are loaded, their columns are renamed to ours
@@ -102,7 +105,7 @@ This table is safe to commit: it holds counts per area only.
 | `nearest_category_group` | its category group, or `No business within 100 m` if the closest is further than 100 m |
 | `n_within_100m`, `n_within_200m` | how many businesses are within each radius |
 | `nearest_is_open` | for the open-only check |
-| `top_c_business_id`, `top_c_category_group` | Strategy C's top-ranked business (P5), for the RQ3 comparison |
+| `top_c_business_id`, `top_c_category_group` | Optional: Strategy C's top-ranked business (P5), for the RQ3 comparison |
 
 ---
 
@@ -152,8 +155,13 @@ is clearly stronger for business-related complaints, that is evidence of a busin
 2. Spearman rank correlation for each (does not assume a straight line; robust to Center City outliers).
 3. Log-log OLS: `log(complaints_per_km2 + 1) ~ log(businesses_per_km2 + 1)`. The slope reads as an
    elasticity: "a 10% higher business density goes with an X% higher complaint rate."
-4. Compare the two slopes: report both with 95% confidence intervals; if the intervals do not
-   overlap, the difference is supported. If they overlap, say the difference is not established.
+4. Compare the two slopes with one stacked regression. Stack the two groups (48 ZIPs x 2 = 96 rows)
+   with a flag `is_business` (1 for business-related complaints, 0 for non-business):
+   `log(rate + 1) ~ log(businesses_per_km2 + 1) * is_business`. The interaction coefficient is the
+   difference between the two slopes, and its p-value tests it directly. Each ZIP appears twice, so
+   use standard errors clustered by ZIP. Report both slopes with 95% intervals as well, but the
+   conclusion rests on the interaction test, not on whether the intervals overlap.
+   Check: bootstrap the slope difference over the 48 ZIPs (1,000 resamples, `RANDOM_SEED`).
 5. Re-run with open businesses only (D13).
 6. Sensitivity: drop ZIPs smaller than 1 km² (tiny ZIPs give extreme rates) and check the result holds.
 
@@ -163,7 +171,7 @@ is "statistically supported" at p < 0.05.
 **Charts.** Scatter plot on log scales with both complaint groups in different colours and their
 fitted lines.
 
-**Caveats.** n is about 50 ZIPs, so estimates are imprecise. Neighbouring ZIPs are similar
+**Caveats.** n is 48 ZIPs, so estimates are imprecise. Neighbouring ZIPs are similar
 (spatial autocorrelation), which makes p-values look stronger than they are; we state this as a
 limitation rather than model it. Correlation, not causation.
 
@@ -186,8 +194,9 @@ business at all?
 5. Cramér's V for the strength of the difference. With over 200,000 located complaints almost any
    difference is "significant", so V tells us whether it is large enough to matter
    (about 0.1 small, 0.3 medium, 0.5 large).
-6. Re-run using Strategy C's top-ranked business (`top_c_category_group`) and compare: this shows
-   what the integration strategy changes and feeds the A/B/C comparison.
+6. Optional: re-run using Strategy C's top-ranked business (`top_c_category_group`) and compare.
+   Strategy C (P5) is due on the same day as H6, so this is done only if P5 is merged in time; if it
+   is, it runs in the official run on Wed 2 Dec. Steps 1 to 5 use Strategy A only and do not wait for it.
 7. Re-run with open businesses only (D13).
 
 **Test and threshold (D18).** Chi-square p < 0.05 and Cramér's V reported; residual cells beyond ±2
@@ -295,7 +304,8 @@ Everything else, including all of RQ1, is `descriptive`.
 
 | Step | Owner | Task |
 |---|---|---|
-| Boundary files and areas in km² | Henrietta | H3 |
+| Boundary files | Henrietta | H3 |
+| Areas in km² | Henrietta | H6 |
 | Complaint groups in config.py | Sarah | S3 (this pull request) |
 | Category groups | Sarah | S7 |
 | Category clustering check (5a) | Sarah | S7 |
@@ -303,7 +313,7 @@ Everything else, including all of RQ1, is `descriptive`.
 | City Limits rule (Yelp) | Sarah | S4 (acquire.py) |
 | ZIP and district by location (Yelp) | Sarah | S7 |
 | MATCH_A with nearest 5 and counts within 100 m and 200 m | Patrick | P3 |
-| Strategy C top-ranked business | Patrick | P5 |
+| Strategy C top-ranked business (optional RQ3 rerun) | Patrick | P5 |
 | cleanliness_rate | Henrietta | H5 |
 | Area table, nearest-business table, tests, findings.csv | Henrietta | H6 |
 | ZIP clusters and cluster map (5b) | Henrietta | H6, H7 |
