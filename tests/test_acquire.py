@@ -92,7 +92,15 @@ class TestAcquire(unittest.TestCase):
         self.assertEqual(check["Boundary rule: point inside City Limits (used)"], 3)
         self.assertEqual(check["Address rule: city Philadelphia, state PA, ZIP 191xx"], 3)  # b1, b4, b6
         self.assertEqual(check["Inside the city but missed by the address rule"], 2)      # b2, b3
-        self.assertEqual(check["Address says Philadelphia but point outside the city"], 2)  # b4, b6
+        self.assertEqual(check["Address says Philadelphia but point outside the city"], 1)  # b4
+        self.assertEqual(check["Address says Philadelphia but no coordinates"], 1)          # b6
+        self.assertEqual(check["No coordinates at all (cannot be placed, dropped)"], 1)     # b6
+
+    def test_dataset_summary_needs_loaders_first(self):
+        with mock.patch.dict(acquire._ROW_COUNTS, {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                acquire.write_dataset_summary(pd.DataFrame(), pd.DataFrame(), pd.DataFrame(),
+                                              out_path=self.dir / "summary.csv")
 
     def test_load_yelp_business_keeps_zip_as_text(self):
         df = self._load_business()

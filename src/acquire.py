@@ -114,7 +114,10 @@ def load_yelp_business(path=None, boundary_path=None, check_path=None):
     and neighbourhood names ("Manayunk") cannot drop a business, and businesses
     whose address says Philadelphia but whose point is outside the city are left
     out. The 311 data uses the same location rule (clean_311, P2).
-    On the 2022 snapshot this keeps 14,565 of 150,346 businesses.
+    On the 2022 snapshot this keeps 14,565 of 150,346 businesses. Every business in
+    the file has coordinates, so none are dropped for a missing point.
+    Points exactly on the boundary line count as outside (within); covered_by,
+    which counts them as inside, gives the same 14,565, so the choice has no effect.
 
     Also writes study_area_check.csv, comparing this rule with the address rule
     (city Philadelphia, state PA, ZIP 191xx), for the report.
@@ -127,6 +130,8 @@ def load_yelp_business(path=None, boundary_path=None, check_path=None):
     log_shape(df, "yelp_business", "loaded (all cities)")
 
     inside = _inside_boundary(df["latitude"], df["longitude"], boundary_path)
+    has_point = (pd.to_numeric(df["latitude"], errors="coerce").notna()
+                 & pd.to_numeric(df["longitude"], errors="coerce").notna())
     address_rule = _address_rule(df)
     philly = df[inside].reset_index(drop=True)
 
@@ -136,13 +141,16 @@ def load_yelp_business(path=None, boundary_path=None, check_path=None):
         ("Boundary rule: point inside City Limits (used)", int(inside.sum())),
         ("Kept by both rules", int((inside & address_rule).sum())),
         ("Inside the city but missed by the address rule", int((inside & ~address_rule).sum())),
-        ("Address says Philadelphia but point outside the city", int((~inside & address_rule).sum())),
+        ("Address says Philadelphia but point outside the city", int((~inside & address_rule & has_point).sum())),
+        ("Address says Philadelphia but no coordinates", int((address_rule & ~has_point).sum())),
+        ("No coordinates at all (cannot be placed, dropped)", int((~has_point).sum())),
     ], columns=["rule", "businesses"])
     _write(check, check_path)
     print(f"Yelp businesses: {len(philly):,} of {len(df):,} inside the City Limits "
           f"(address rule would keep {int(address_rule.sum()):,}; "
           f"{int((inside & ~address_rule).sum()):,} inside the city missed by it, "
-          f"{int((~inside & address_rule).sum()):,} outside the city kept by it)")
+          f"{int((~inside & address_rule & has_point).sum()):,} outside the city kept by it; "
+          f"{int((~has_point).sum()):,} with no coordinates)")
     return log_shape(philly, "yelp_business", "inside City Limits (D01)")
 
 
@@ -200,6 +208,12 @@ def write_checksums(files=None, out_path=None):
 def write_dataset_summary(df311, business, reviews, out_path=None):
     """Write the Phase 1 summary: source, format, file size, rows and columns, download date."""
     out_path = out_path or (config.TABLES / "dataset_summary.csv")
+    # The raw row counts are recorded by load_yelp_business and load_yelp_reviews, so
+    # those must run first in the same session (run() does this). Fail clearly if not.
+    missing = [k for k in ("yelp_business_raw", "yelp_review_raw") if k not in _ROW_COUNTS]
+    if missing:
+        raise RuntimeError("write_dataset_summary needs load_yelp_business and "
+                           f"load_yelp_reviews to run first in this session (missing: {missing})")
     rows = [
         _summary_row("311 service requests (2025)", "311", config.RAW_311, "CSV (gzip)",
                      len(df311), df311.shape[1], len(df311),
