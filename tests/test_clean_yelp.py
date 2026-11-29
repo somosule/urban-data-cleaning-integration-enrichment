@@ -103,13 +103,16 @@ class TestCleanYelp(unittest.TestCase):
         labels = ["Restaurants, Pizza", "Hair Salons, Beauty & Spas", "Auto Repair, Automotive",
                   "Shopping, Fashion", "Bars, Nightlife", "Doctors, Health & Medical",
                   "Home Services, Contractors", "Museums, Arts & Entertainment", "Coffee & Tea, Food"]
-        df = pd.DataFrame({"categories": labels * 4})
+        df = pd.DataFrame({"categories": labels * 4 + [None, None]})   # two with no labels (Other)
         df = clean_yelp.normalize_categories(df)
         out_path, summary_path = self.dir / "check.csv", self.dir / "summary.csv"
         ari = clean_yelp.category_cluster_check(df, out_path=out_path, summary_path=summary_path)
         self.assertTrue(-1 <= ari <= 1)
         table = pd.read_csv(out_path)
-        self.assertEqual(table.drop(columns="category_group").to_numpy().sum(), len(df))
+        self.assertEqual(table.drop(columns="category_group").to_numpy().sum(), len(df) - 2)
+        self.assertNotIn("Other", set(table["category_group"]))   # unlabelled businesses cannot be clustered
+        summary = pd.read_csv(summary_path)
+        self.assertEqual(summary["k"].iloc[0], 8)                 # k = groups that have labelled businesses
         self.assertNotIn("name", table.columns)   # counts only
 
     def test_handle_missing(self):

@@ -191,13 +191,16 @@ def category_cluster_check(df, out_path=None, summary_path=None):
     "Coffee & Tea" stays together. TF-IDF, then k-means with k = number of category groups.
     The crosstab and the adjusted Rand index (1 = identical groupings, 0 = chance) show how
     closely the rule-based groups match the structure in the labels. Counts only are saved.
+    k is the number of groups that have businesses with labels: Other holds only businesses
+    with no labels, which cannot be clustered, so it is left out (k = 8 on the 2022 snapshot).
     Runs 10 seeds and reports the tightest solution plus the range, because k-means on sparse
     label data is sensitive to its starting point.
     """
     out_path = out_path or config.CATEGORY_CLUSTER_CHECK
     summary_path = summary_path or (config.TABLES / "category_cluster_summary.csv")
     data = df[df["categories"].notna()].copy()
-    k = len(config.CATEGORY_GROUPS)
+    groups = [g for g in config.CATEGORY_GROUPS if g in set(data["category_group"])]
+    k = len(groups)
     tfidf = TfidfVectorizer(tokenizer=lambda s: [x for x in s.split("|") if x],
                             token_pattern=None, lowercase=False)
     X = tfidf.fit_transform(["|".join(sorted(_split_labels(s))) for s in data["categories"]])
@@ -215,7 +218,7 @@ def category_cluster_check(df, out_path=None, summary_path=None):
     top = {c + 1: ", ".join(terms[i] for i in km.cluster_centers_[c].argsort()[::-1][:5]) for c in range(k)}
     table = pd.crosstab(data["category_group"], data["cluster"])
     table.columns = [f"cluster {c}" for c in table.columns]
-    table = table.reindex(config.CATEGORY_GROUPS, fill_value=0)
+    table = table.reindex(groups, fill_value=0)
     for path in (out_path, summary_path):
         path.parent.mkdir(parents=True, exist_ok=True)
     table.reset_index().rename(columns={"category_group": "category_group"}).to_csv(out_path, index=False)
