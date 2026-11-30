@@ -8,7 +8,7 @@ Public functions (see docs/data_contract.md):
     clean_coordinates(df)          invalid, zero, swapped and outside-city points become missing
     clean_addresses(df)            the '-' placeholder becomes missing
     clean_zip_codes(df)            5-digit text; non-191 codes become missing
-    add_district(df)               spatial join to council districts
+    add_district(df)               spatial join to ZIP codes and council districts
     deduplicate(df)                same complaint_type, address and Eastern-time day; keep earliest
     flag_close_outliers(df)        auto_closed and close_outlier flags (IQR rule)
     handle_missing(df)             per-column strategy; writes missing_values_311.csv
@@ -29,12 +29,14 @@ except ImportError:
 
 from .config import (
     ACQ_311,
+    BOUNDARY_COLUMN_RENAMES,
     CLEAN_311,
     CITY_LIMITS,
     COUNCIL_DISTRICTS,
     LOCAL_TZ,
     PHILLY_ZIP_PREFIX,
     TABLES,
+    ZIP_BOUNDARIES,
 )
 from .utils import log_shape, stage_timer
 
@@ -124,31 +126,26 @@ def clean_coordinates(df):
     swapped = lat.lt(20) & lon.gt(20)
     invalid = missing | zero | swapped
 
-    valid_mask = ~invalid
-    valid_mask &= lat.between(39.0, 41.5, inclusive="both") & lon.between(-76.5, -73.5, inclusive="both")
+    if gpd is None:
+        raise ImportError("geopandas is required to validate 311 coordinates against City Limits")
+    if not CITY_LIMITS.exists():
+        raise FileNotFoundError(f"City Limits boundary not found: {CITY_LIMITS}")
 
-    if gpd is not None and CITY_LIMITS.exists():
-        try:
-            city = gpd.read_file(CITY_LIMITS)
-            city = city.to_crs("EPSG:4326")
-            points = gpd.GeoDataFrame(
-                geometry=gpd.points_from_xy(
-                    result.loc[valid_mask, "lon"],
-                    result.loc[valid_mask, "lat"],
-                ),
-                index=result.loc[valid_mask].index,
-                crs="EPSG:4326",
-            )
-            if len(points):
-                inside = gpd.sjoin(points, city[["geometry"]], how="left", predicate="within")
-                valid_mask.loc[inside.index] &= inside["index_right"].notna().to_numpy()
-        except (OSError, ValueError, RuntimeError):
-            valid_mask &= lat.between(39.86, 40.14, inclusive="both") & lon.between(-75.28, -74.95, inclusive="both")
-    else:
-        valid_mask &= lat.between(39.86, 40.14, inclusive="both") & lon.between(-75.28, -74.95, inclusive="both")
+    city = gpd.read_file(CITY_LIMITS).to_crs("EPSG:4326")
+    candidate_positions = np.flatnonzero(~invalid)
+    valid_mask = pd.Series(False, index=result.index, dtype=bool)
+    if len(candidate_positions):
+        points = gpd.GeoDataFrame(
+            {"_row": candidate_positions},
+            geometry=gpd.points_from_xy(lon.iloc[candidate_positions], lat.iloc[candidate_positions]),
+            crs="EPSG:4326",
+        )
+        inside = gpd.sjoin(points, city[["geometry"]], how="left", predicate="within")
+        inside_positions = inside.loc[inside["index_right"].notna(), "_row"].to_numpy(dtype=int)
+        valid_mask.iloc[inside_positions] = True
 
     result.loc[~valid_mask, ["lat", "lon"]] = np.nan
-    result["has_location"] = valid_mask
+    result["has_location"] = valid_mask.to_numpy()
     return result
 
 
@@ -168,61 +165,69 @@ def clean_addresses(df):
 def clean_zip_codes(df):
     """5-digit text; non-191 codes become missing."""
     result = _copy(df)
-    if "zipcode" not in result.columns:
-        result["zipcode"] = pd.NA
-        return result
+    if "zipcode" in result.columns:
+        zipcode = result.pop("zipcode")
+    elif "zipcode_typed" in result.columns:
+        zipcode = result["zipcode_typed"]
+    else:
+        zipcode = pd.Series(pd.NA, index=result.index, dtype="string")
 
-    zipcode = result["zipcode"].astype("string").str.strip()
+    zipcode = zipcode.astype("string").str.strip()
     zipcode = zipcode.str.replace(r"\.0$", "", regex=True)
     zipcode = zipcode.str.extract(r"^(\d{5})(?:-\d{4})?$", expand=False)
     invalid = zipcode.isna() | ~zipcode.str.startswith(PHILLY_ZIP_PREFIX)
-    zipcode = zipcode.mask(invalid)
-    result["zipcode"] = zipcode
+    result["zipcode_typed"] = zipcode.mask(invalid)
     return result
 
 
+def _read_boundary(path):
+    if gpd is None:
+        raise ImportError("geopandas is required for 311 spatial joins")
+    if not path.exists():
+        raise FileNotFoundError(f"Boundary file not found: {path}")
+    return gpd.read_file(path).rename(columns=BOUNDARY_COLUMN_RENAMES).to_crs("EPSG:4326")
+
+
+def _join_boundary(points, boundary, value_column):
+    if value_column not in boundary.columns:
+        raise ValueError(f"Boundary is missing required column {value_column!r}")
+    joined = gpd.sjoin(
+        points[["_row", "geometry"]],
+        boundary[[value_column, "geometry"]],
+        how="left",
+        predicate="within",
+    )
+    return joined.drop_duplicates("_row").set_index("_row")[value_column]
+
+
 def add_district(df):
-    """Spatial join to council districts."""
+    """Assign ZIP codes and council districts by location."""
     result = _copy(df)
-    if "district" not in result.columns:
-        result["district"] = pd.NA
+    zip_boundaries = _read_boundary(ZIP_BOUNDARIES)
+    district_boundaries = _read_boundary(COUNCIL_DISTRICTS)
 
-    if gpd is None or not COUNCIL_DISTRICTS.exists():
-        return result
+    lat = _to_numeric(result["lat"]) if "lat" in result.columns else pd.Series(np.nan, index=result.index)
+    lon = _to_numeric(result["lon"]) if "lon" in result.columns else pd.Series(np.nan, index=result.index)
+    valid = lat.notna() & lon.notna()
 
-    try:
-        districts = gpd.read_file(COUNCIL_DISTRICTS).to_crs("EPSG:4326")
-        district_column = next(
-            (column for column in districts.columns if _snake_case(column) == "district"),
-            None,
-        )
-        if district_column is None:
-            district_column = next(
-                (column for column in districts.columns if "district" in _snake_case(column)),
-                None,
-            )
-        if district_column is None:
-            district_column = "geometry"
+    positions = np.flatnonzero(valid.to_numpy())
+    points = gpd.GeoDataFrame(
+        {"_row": positions},
+        geometry=gpd.points_from_xy(lon.iloc[positions], lat.iloc[positions]),
+        crs="EPSG:4326",
+    )
 
-        lat = _to_numeric(result["lat"]) if "lat" in result.columns else pd.Series(np.nan, index=result.index)
-        lon = _to_numeric(result["lon"]) if "lon" in result.columns else pd.Series(np.nan, index=result.index)
-        valid = lat.notna() & lon.notna()
-        if not valid.any():
-            return result
+    if len(points):
+        zip_values = _join_boundary(points, zip_boundaries, "zipcode")
+        district_values = _join_boundary(points, district_boundaries, "district")
+        zip_values = zip_values.astype("string")
+    else:
+        zip_values = pd.Series(dtype="object")
+        district_values = pd.Series(dtype="object")
 
-        points = gpd.GeoDataFrame(
-            {"_row": result.index[valid].to_numpy()},
-            geometry=gpd.points_from_xy(lon.loc[valid], lat.loc[valid]),
-            crs="EPSG:4326",
-        )
-        joined = gpd.sjoin(points, districts[["geometry", district_column]], how="left", predicate="within")
-        values = joined.drop_duplicates("_row").set_index("_row")[district_column]
-        for row_id, district in values.items():
-            if pd.notna(district):
-                result.loc[row_id, "district"] = district
-    except (OSError, ValueError, RuntimeError, KeyError):
-        return result
-
+    positions_index = pd.Series(np.arange(len(result)))
+    result["zipcode"] = positions_index.map(zip_values).to_numpy()
+    result["district"] = positions_index.map(district_values).to_numpy()
     return result
 
 
@@ -275,7 +280,7 @@ def flag_close_outliers(df):
     closed = pd.to_datetime(result["closed_datetime"], errors="coerce", utc=True) if "closed_datetime" in result.columns else pd.Series(pd.NaT, index=result.index)
     seconds = (closed - requested).dt.total_seconds()
 
-    result["auto_closed"] = seconds.between(-60, 60, inclusive="both")
+    result["auto_closed"] = seconds.between(0, 60, inclusive="both")
     valid_close = seconds.dropna()
     if len(valid_close):
         q1 = valid_close.quantile(0.25)
@@ -294,11 +299,11 @@ def handle_missing(df):
     result = _copy(df)
 
     strategies = {
-        "status": "fill: Unknown",
-        "status_notes": "fill: Unknown",
-        "service_name": "fill: Unknown",
-        "agency_responsible": "fill: Unknown",
-        "complaint_type": "fill: Unknown",
+        "status": "preserve missing",
+        "status_notes": "fill: No note",
+        "service_name": "preserve missing",
+        "agency_responsible": "preserve missing",
+        "complaint_type": "preserve missing",
         "address": "preserve missing",
         "zipcode": "preserve missing",
         "lat": "preserve missing",
@@ -323,15 +328,20 @@ def handle_missing(df):
     missing_path = TABLES / "missing_values_311.csv"
     pd.DataFrame(missing_rows).to_csv(missing_path, index=False)
 
-    for column in ("status", "status_notes", "service_name", "agency_responsible", "complaint_type"):
+    for column in ("status", "service_name", "agency_responsible", "complaint_type"):
         if column in result.columns:
-            result[column] = result[column].astype("string").str.strip().fillna("Unknown")
+            result[column] = result[column].astype("string").str.strip().replace("", pd.NA)
+
+    if "status_notes" in result.columns:
+        result["status_notes"] = (
+            result["status_notes"].astype("string").str.strip().replace("", pd.NA).fillna("No note")
+        )
 
     if "address" in result.columns:
         result["address"] = result["address"].astype("string").str.strip().replace({"": pd.NA, "-": pd.NA})
 
-    if "zipcode" in result.columns:
-        result["zipcode"] = result["zipcode"].astype("string")
+    if "zipcode_typed" in result.columns:
+        result["zipcode_typed"] = result["zipcode_typed"].astype("string")
     if "lat" in result.columns:
         result["lat"] = _to_numeric(result["lat"])
     if "lon" in result.columns:
@@ -375,13 +385,11 @@ def run():
             df = pd.read_csv(raw_311, compression="gzip", dtype=str)
 
         df = log_shape(df, "311", "acquired")
-        df = log_shape(drop_unused_columns(df), "311", "drop_unused")
         df = drop_unused_columns(df)
-        df = log_shape(df, "311", "unused_columns_removed")
+        df = log_shape(df, "311", "drop_unused_columns")
 
-        df = log_shape(drop_information_requests(df), "311", "drop_information_requests")
         df = drop_information_requests(df)
-        df = log_shape(df, "311", "information_requests_removed")
+        df = log_shape(df, "311", "drop_information_requests")
 
         df = standardize_columns(df)
         df = log_shape(df, "311", "standardize_columns")
@@ -419,6 +427,7 @@ def run():
             "hour",
             "address",
             "zipcode",
+            "zipcode_typed",
             "lat",
             "lon",
             "district",

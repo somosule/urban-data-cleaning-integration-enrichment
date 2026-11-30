@@ -85,11 +85,11 @@ class TestClean311(unittest.TestCase):
 
         result = clean_311.clean_zip_codes(df)
 
-        self.assertEqual(result["zipcode"].iloc[0], "19103")
-        self.assertEqual(result["zipcode"].iloc[1], "19103")
-        self.assertTrue(result["zipcode"].iloc[2:].isna().all())
+        self.assertNotIn("zipcode", result.columns)
+        self.assertEqual(result["zipcode_typed"].iloc[0], "19103")
+        self.assertEqual(result["zipcode_typed"].iloc[1], "19103")
+        self.assertTrue(result["zipcode_typed"].iloc[2:].isna().all())
 
-    @unittest.skipUnless(clean_311.gpd is not None, "geopandas is required")
     def test_add_district(self):
         df = pd.DataFrame({
             "lat": [39.963169, None],
@@ -99,9 +99,29 @@ class TestClean311(unittest.TestCase):
         result = clean_311.add_district(df)
 
         self.assertIn("district", result.columns)
-        if clean_311.COUNCIL_DISTRICTS.exists():
-            self.assertEqual(str(result["district"].iloc[0]), "5")
-            self.assertTrue(pd.isna(result["district"].iloc[1]))
+        self.assertEqual(str(result["district"].iloc[0]), "5")
+        self.assertEqual(result["zipcode"].iloc[0], "19130")
+        self.assertTrue(pd.isna(result["district"].iloc[1]))
+        self.assertTrue(pd.isna(result["zipcode"].iloc[1]))
+
+    def test_clean_coordinates_outside_city_limits(self):
+        df = pd.DataFrame({"lat": ["40.20"], "lon": ["-75.16"]})
+
+        result = clean_311.clean_coordinates(df)
+
+        self.assertFalse(result.loc[0, "has_location"])
+        self.assertTrue(result.loc[0, ["lat", "lon"]].isna().all())
+
+    def test_boundary_files_are_required(self):
+        df = pd.DataFrame({"lat": [39.96], "lon": [-75.16]})
+
+        with patch.object(clean_311, "CITY_LIMITS", Path("missing-city-boundary.geojson")):
+            with self.assertRaises(FileNotFoundError):
+                clean_311.clean_coordinates(df)
+
+        with patch.object(clean_311, "ZIP_BOUNDARIES", Path("missing-zip-boundary.geojson")):
+            with self.assertRaises(FileNotFoundError):
+                clean_311.add_district(df)
 
     def test_deduplicate(self):
         df = pd.DataFrame({
@@ -122,7 +142,7 @@ class TestClean311(unittest.TestCase):
         self.assertEqual(len(result), 3)
 
     def test_flag_close_outliers(self):
-        durations = [30] + [day * 86400 for day in range(1, 11)] + [500 * 86400]
+        durations = [-30, 30] + [day * 86400 for day in range(1, 11)] + [500 * 86400]
         df = pd.DataFrame({
             "requested_datetime": ["2025-01-01T00:00:00Z"] * len(durations),
             "closed_datetime": [
@@ -133,17 +153,21 @@ class TestClean311(unittest.TestCase):
 
         result = clean_311.flag_close_outliers(df)
 
-        self.assertTrue(result["auto_closed"].iloc[0])
-        self.assertFalse(result["auto_closed"].iloc[1])
+        self.assertFalse(result["auto_closed"].iloc[0])
+        self.assertTrue(result["auto_closed"].iloc[1])
+        self.assertFalse(result["auto_closed"].iloc[2])
         self.assertTrue(result["close_outlier"].iloc[-1])
 
     def test_handle_missing(self):
         df = pd.DataFrame({
             "status": [None, "Closed"],
-            "status_notes": [None, "Resolved"],
+            "status_notes": ["  ", "Resolved"],
             "complaint_type": ["Pothole", None],
+            "service_name": [None, "Pothole Repair"],
+            "agency_responsible": ["Streets", None],
             "address": ["-", None],
             "zipcode": ["19103", None],
+            "zipcode_typed": ["19103", None],
             "lat": ["39.95", None],
             "lon": ["-75.16", None],
             "has_location": [True, False],
@@ -154,8 +178,11 @@ class TestClean311(unittest.TestCase):
                 result = clean_311.handle_missing(df)
                 report = pd.read_csv(Path(directory) / "missing_values_311.csv")
 
-        self.assertEqual(result["status"].tolist()[0], "Unknown")
-        self.assertEqual(result["complaint_type"].tolist()[1], "Unknown")
+        self.assertTrue(pd.isna(result["status"].iloc[0]))
+        self.assertEqual(result["status_notes"].iloc[0], "No note")
+        self.assertTrue(pd.isna(result["complaint_type"].iloc[1]))
+        self.assertTrue(pd.isna(result["service_name"].iloc[0]))
+        self.assertTrue(pd.isna(result["agency_responsible"].iloc[1]))
         self.assertTrue(result["address"].isna().iloc[0])
         self.assertIn("missing_pct", report.columns)
         self.assertIn("strategy", report.columns)
@@ -202,14 +229,23 @@ class TestClean311(unittest.TestCase):
             output = Path(directory) / "311_clean.pkl"
             tables = Path(directory) / "tables"
             df.to_pickle(acquired)
+            logged_steps = []
 
             with (
                 patch.object(clean_311, "ACQ_311", acquired),
                 patch.object(clean_311, "CLEAN_311", output),
                 patch.object(clean_311, "TABLES", tables),
                 patch.object(clean_311, "stage_timer", lambda _stage: nullcontext()),
-                patch.object(clean_311, "log_shape", lambda frame, _dataset, _step: frame),
-                patch.object(clean_311, "add_district", lambda frame: frame.assign(district="5")),
+                patch.object(
+                    clean_311,
+                    "log_shape",
+                    lambda frame, _dataset, step: logged_steps.append(step) or frame,
+                ),
+                patch.object(
+                    clean_311,
+                    "add_district",
+                    lambda frame: frame.assign(zipcode="19103", district="5"),
+                ),
             ):
                 clean_311.run()
 
@@ -219,6 +255,10 @@ class TestClean311(unittest.TestCase):
         self.assertEqual(result["service_request_id"].iloc[0], "REQ-1")
         self.assertEqual(result["complaint_type"].iloc[0], "Pothole Repair")
         self.assertIn("days_to_close", result.columns)
+        self.assertEqual(result["zipcode"].iloc[0], "19103")
+        self.assertEqual(result["zipcode_typed"].iloc[0], "19103")
+        self.assertEqual(logged_steps.count("drop_unused_columns"), 1)
+        self.assertEqual(logged_steps.count("drop_information_requests"), 1)
 
 
 if __name__ == "__main__":
