@@ -1,0 +1,10 @@
+column,dtype,non_empty,empty_pct,distinct_values
+review_id,str,965305,0.0,965305
+user_id,str,965305,0.0,278228
+business_id,str,965305,0.0,14565
+stars,int64,965305,0.0,5
+useful,int64,965305,0.0,137
+funny,int64,965305,0.0,106
+cool,int64,965305,0.0,121
+text,str,965305,0.0,963555
+date,datetime64[us],965305,0.0,963024
