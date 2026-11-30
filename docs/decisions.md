@@ -17,7 +17,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D06 | 311 missing values: replace blank `status_notes` with `No note`; preserve missing `complaint_type`, `status`, `service_name` and `agency_responsible`; report missingness by column | Patrick | Sat 28 Nov | P2 | Proposed |
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
-| D09 | Text processing steps and text feature(s), including the cleanliness word list | Henrietta | Mon 30 Nov | H5 | Open |
+| D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Proposed |
 | D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
 | D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
@@ -124,6 +124,42 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
   requests legitimately have no `closed_datetime`.
 - Write pre-fill missing counts, percentages and per-column strategies to
   `results/tables/missing_values_311.csv`.
+
+## D09: Text processing and text features (proposed)
+
+Reviews used (counts from row_counts.csv):
+- 965,305 reviews of the Philadelphia businesses (ACQ_REVIEWS).
+- 1,539 reviews of the 22 duplicate listings moved to the kept listing (business_id_map.csv, D07).
+- 1,379 exact repeats dropped (same business and same text), leaving 963,926.
+- 308,990 reviews from 2018 onwards kept (D13). 60 of them have under 5 words; they are kept.
+
+Preprocessing: lower case; regex tokenizer (letters only); NLTK English stopwords and one-letter
+tokens removed; WordNet lemmatizer (noun forms, so rats becomes rat and mice becomes mouse).
+
+cleanliness_rate (BUSINESS_TEXT):
+- A review mentions cleanliness if any of its lemmatized words is on CLEANLINESS_WORDS in
+  config.py: clean, cleanliness, dirty, filthy, gross, trash, garbage, litter, smell, smelly, rat,
+  mouse, roach, cockroach, bug, sanitary, unsanitary, hygiene.
+- A mention counts whether it is praise or complaint, with no negation rule (agreed by Sarah, Sat 28).
+  The report states this as a limitation: the rate measures how often cleanliness comes up, not
+  whether the business is clean.
+- cleanliness_rate = reviews with a mention / all reviews in the window, only for businesses with
+  at least 10 reviews from 2018 onwards: 5,503 businesses, median rate 0.067. The profile notebook
+  counted 5,509 before the duplicate map and the repeat-review step.
+- parking_rate was dropped in review of #3, because no research question uses it.
+
+Category keywords (results/tables/category_keywords.csv): TF-IDF on the preprocessed reviews
+(scikit-learn, min_df 5, max_features 5,000). For each category group, a word is ranked by its
+mean TF-IDF in the group's reviews minus its mean in all other groups' reviews, so the list shows
+words typical of the group rather than words common to every review. Top 10 per group. Other is
+left out: its 9 businesses have no category labels. Words only, no review text.
+
+Complaint summaries (results/tables/complaint_summaries.csv): the 311 file has no free-text
+description (subject is empty), so each complaint type is summarized from its labels and outcomes:
+words and two-word phrases from the complaint_type and service_name labels (stopwords removed;
+a term is kept only if its labels cover at least 10% of the type's complaints), number of
+complaints, top 3 ZIP codes, most common status note other than No note, and median days to close
+(closed complaints only). Service Not Needed rows are left out. Counts only, no addresses.
 
 ## D13: Time mismatch (proposed)
 

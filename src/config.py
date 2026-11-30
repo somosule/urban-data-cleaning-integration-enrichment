@@ -43,6 +43,8 @@ COMPLAINT_NEAREST = DATA_PROCESSED / "complaint_nearest.pkl" # not committed
 FINDINGS = TABLES / "findings.csv"
 CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # committed (counts only)
 ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # committed
+CATEGORY_KEYWORDS = TABLES / "category_keywords.csv"             # committed (words only)
+COMPLAINT_SUMMARIES = TABLES / "complaint_summaries.csv"         # committed (counts only)
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [
@@ -62,6 +64,12 @@ NEAREST_K = 5                    # businesses stored per complaint
 SIMILARITY_THRESHOLD = None      # D11: set from the score distribution
 REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
+# D09: a review mentions cleanliness if any lemmatized word is on this list (praise or complaint).
+# Lemma forms: rats -> rat, mice -> mouse, roaches -> roach, smells -> smell.
+CLEANLINESS_WORDS = [
+    "clean", "cleanliness", "dirty", "filthy", "gross", "trash", "garbage", "litter", "smell",
+    "smelly", "rat", "mouse", "roach", "cockroach", "bug", "sanitary", "unsanitary", "hygiene",
+]
 RANDOM_SEED = 42
 SAMPLE_ROWS = 1000               # D15
 

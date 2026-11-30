@@ -1,0 +1,81 @@
+category_group,rank,keyword,mean_tfidf,score,reviews
+Nightlife & Bars,1,drink,0.0338,0.0276,73567
+Nightlife & Bars,2,bar,0.0291,0.0254,73567
+Nightlife & Bars,3,beer,0.0239,0.0221,73567
+Nightlife & Bars,4,food,0.0466,0.0167,73567
+Nightlife & Bars,5,bartender,0.014,0.0133,73567
+Nightlife & Bars,6,great,0.0405,0.013,73567
+Nightlife & Bars,7,cocktail,0.013,0.0116,73567
+Nightlife & Bars,8,night,0.0175,0.0113,73567
+Nightlife & Bars,9,menu,0.0201,0.011,73567
+Nightlife & Bars,10,server,0.015,0.0106,73567
+Food & Restaurants,1,food,0.0414,0.0164,167397
+Food & Restaurants,2,order,0.0221,0.014,167397
+Food & Restaurants,3,chicken,0.02,0.0128,167397
+Food & Restaurants,4,delicious,0.0221,0.0122,167397
+Food & Restaurants,5,pizza,0.0179,0.0118,167397
+Food & Restaurants,6,sandwich,0.016,0.0116,167397
+Food & Restaurants,7,coffee,0.0125,0.0106,167397
+Food & Restaurants,8,fresh,0.0145,0.0105,167397
+Food & Restaurants,9,good,0.0334,0.0095,167397
+Food & Restaurants,10,ordered,0.0182,0.0089,167397
+Retail,1,store,0.0442,0.0404,13233
+Retail,2,shop,0.0205,0.0161,13233
+Retail,3,dress,0.0166,0.016,13233
+Retail,4,customer,0.0225,0.0138,13233
+Retail,5,helpful,0.018,0.0137,13233
+Retail,6,product,0.015,0.0134,13233
+Retail,7,flower,0.0124,0.012,13233
+Retail,8,work,0.0178,0.01,13233
+Retail,9,bike,0.01,0.0096,13233
+Retail,10,phone,0.0129,0.0094,13233
+Beauty & Personal Care,1,nail,0.0825,0.0822,15958
+Beauty & Personal Care,2,hair,0.0695,0.0681,15958
+Beauty & Personal Care,3,salon,0.0617,0.0614,15958
+Beauty & Personal Care,4,massage,0.038,0.0377,15958
+Beauty & Personal Care,5,appointment,0.0324,0.0303,15958
+Beauty & Personal Care,6,cut,0.0316,0.0294,15958
+Beauty & Personal Care,7,pedicure,0.0286,0.0286,15958
+Beauty & Personal Care,8,manicure,0.028,0.0279,15958
+Beauty & Personal Care,9,gel,0.0266,0.0265,15958
+Beauty & Personal Care,10,color,0.0247,0.0239,15958
+Health & Medical,1,dr,0.0795,0.079,5770
+Health & Medical,2,doctor,0.0482,0.0478,5770
+Health & Medical,3,office,0.0429,0.0415,5770
+Health & Medical,4,dentist,0.0378,0.0377,5770
+Health & Medical,5,vet,0.0365,0.0365,5770
+Health & Medical,6,appointment,0.0386,0.0356,5770
+Health & Medical,7,care,0.038,0.034,5770
+Health & Medical,8,patient,0.0327,0.0314,5770
+Health & Medical,9,dental,0.0265,0.0265,5770
+Health & Medical,10,pain,0.0237,0.023,5770
+Automotive,1,car,0.1675,0.1662,6777
+Automotive,2,tire,0.036,0.0358,6777
+Automotive,3,vehicle,0.0289,0.0288,6777
+Automotive,4,inspection,0.021,0.0207,6777
+Automotive,5,rental,0.02,0.0198,6777
+Automotive,6,mechanic,0.0198,0.0197,6777
+Automotive,7,auto,0.019,0.0189,6777
+Automotive,8,repair,0.0195,0.0185,6777
+Automotive,9,work,0.0259,0.018,6777
+Automotive,10,guy,0.0216,0.017,6777
+Home & Local Services,1,company,0.0276,0.0258,16174
+Home & Local Services,2,work,0.0292,0.0221,16174
+Home & Local Services,3,job,0.0248,0.0207,16174
+Home & Local Services,4,dog,0.0198,0.0173,16174
+Home & Local Services,5,apartment,0.0173,0.0169,16174
+Home & Local Services,6,professional,0.0193,0.0162,16174
+Home & Local Services,7,move,0.0169,0.0154,16174
+Home & Local Services,8,call,0.019,0.0151,16174
+Home & Local Services,9,day,0.0237,0.014,16174
+Home & Local Services,10,house,0.0171,0.0137,16174
+Leisure & Culture,1,room,0.058,0.0538,10093
+Leisure & Culture,2,hotel,0.0475,0.0457,10093
+Leisure & Culture,3,class,0.0312,0.0301,10093
+Leisure & Culture,4,gym,0.0234,0.023,10093
+Leisure & Culture,5,stay,0.024,0.0217,10093
+Leisure & Culture,6,tour,0.0201,0.0189,10093
+Leisure & Culture,7,park,0.0161,0.0147,10093
+Leisure & Culture,8,desk,0.0155,0.0143,10093
+Leisure & Culture,9,museum,0.015,0.0141,10093
+Leisure & Culture,10,workout,0.0143,0.0141,10093
