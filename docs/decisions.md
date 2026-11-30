@@ -11,10 +11,10 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D00 | Research questions: four questions, RQ1 to RQ4 (below; full method in docs/analysis_plan.md) | Sarah | Fri 27 Nov | S3 | Proposed |
 | D01 | Study area by location: a business is in Philadelphia if its coordinates fall inside the official City Limits boundary (14,565 of 150,346). The same location rule is used for the 311 data. Rejected: the address rule (city Philadelphia, state PA, ZIP 191xx: 14,504, missing 131 businesses inside the city with misspelled or neighbourhood city names and keeping 70 outside it) and a lat/lon box (20,238; suburbs and Camden NJ) | Sarah | Sat 28 Nov | S4 | Proposed |
 | D02 | 311 column check: all 18 expected columns present; 2 extra (service_type kept as the complaint type; gdb_geomattr_data 100% empty, dropped); subject 100% empty, dropped; column order differs (no effect) | Sarah | Fri 27 Nov | S4 | Proposed |
-| D03 | Invalid locations: swapped, zero or outside the city | Patrick | Sat 28 Nov | P2 | Open |
-| D04 | ZIP codes: format and invalid values. Proposed in review of H3: assign ZIP and district by location (point in polygon) for both datasets; keep the typed ZIP as `zipcode_typed` | Patrick | Sat 28 Nov | P2 | Open |
-| D05 | 311 duplicates: what counts as the same event; excluding Information Requests by `service_name` (285,476 rows; 18 have a blank `service_type`) | Patrick | Sat 28 Nov | P2 | Open |
-| D06 | 311 missing values: strategy per column | Patrick | Sat 28 Nov | P2 | Open |
+| D03 | Invalid locations: non-numeric, missing, zero, swapped or outside the City Limits boundary coordinates become missing. Flag closures completed within 60 seconds as `auto_closed`; flag durations above Q3 + 3 x IQR as `close_outlier` | Patrick | Sat 28 Nov | P2 | Proposed |
+| D04 | ZIP codes: retain the cleaned typed value as `zipcode_typed`; assign `zipcode` and district from point-in-polygon boundary joins. Non-191 typed ZIPs do not override location-based ZIPs | Patrick | Sat 28 Nov | P2 | Proposed |
+| D05 | 311 duplicates: exclude Information Requests by `service_name` (285,476 rows); deduplicate same complaint type + address + Eastern-time day, keeping earliest request (9,061 duplicates removed) | Patrick | Sat 28 Nov | P2 | Proposed |
+| D06 | 311 missing values: replace blank `status_notes` with `No note`; preserve missing `complaint_type`, `status`, `service_name` and `agency_responsible`; report missingness by column | Patrick | Sat 28 Nov | P2 | Proposed |
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D09 | Text processing steps and text feature(s), including the cleanliness word list | Henrietta | Mon 30 Nov | H5 | Open |
@@ -87,6 +87,43 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 - `subject` is present but 100% empty, so it is dropped; this is why the NLP uses the Yelp reviews.
 - Column order differs from the brief; no effect, because columns are selected by name.
 - Source: `results/tables/column_check_311.csv`.
+
+## D03: 311 locations and closure flags (proposed)
+
+- Parse coordinates as numbers; zero coordinates, swapped latitude/longitude, missing or
+  non-numeric coordinates, and points outside the City Limits polygon have both coordinates
+  set to missing. `has_location` reflects the resulting point-in-polygon validation.
+- `auto_closed` is true when the elapsed request-to-close time is from 0 through 60 seconds.
+- `close_outlier` is true when the elapsed time exceeds Q3 + 3 x IQR, calculated over rows with
+  valid request and close timestamps.
+- Boundary-file or spatial-join failures are errors; the pipeline does not substitute a bounding box.
+
+## D04: 311 ZIP codes and districts (proposed)
+
+- Preserve the cleaned raw ZIP as `zipcode_typed` (five-digit text; invalid and non-191 values are
+  missing). This is a diagnostic field, not the area-join key.
+- Assign `zipcode` and `district` from the complaint's coordinates using the ZIP and council
+  district polygons. Both joins use the configured boundary-column rename map.
+- The polygon-derived ZIP is the analysis key, including for complaints whose typed ZIP is absent
+  or invalid. A point outside a polygon has no assigned value.
+
+## D05: Information Requests and duplicates (proposed)
+
+- Exclude rows whose `service_name` is `Information Request` before other row-level cleaning:
+  285,476 rows are removed, leaving 233,365 complaints.
+- Deduplicate by normalized `complaint_type`, normalized address, and Eastern-time calendar day;
+  retain the earliest `requested_datetime`. Rows missing a key are retained, not deduplicated.
+- Result: 9,061 duplicate rows removed; 224,304 rows remain.
+
+## D06: 311 missing values (proposed)
+
+- Replace missing or blank `status_notes` with `No note`.
+- Preserve missing values in `complaint_type`, `status`, `service_name` and `agency_responsible`;
+  do not create an `Unknown` complaint category.
+- Keep missing addresses, coordinates, typed ZIP codes, districts and close times missing; open
+  requests legitimately have no `closed_datetime`.
+- Write pre-fill missing counts, percentages and per-column strategies to
+  `results/tables/missing_values_311.csv`.
 
 ## D13: Time mismatch (proposed)
 
