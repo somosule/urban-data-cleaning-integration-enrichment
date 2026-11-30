@@ -31,6 +31,8 @@ reports/               report drafts
 
 ## Set-up
 
+Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on your version, tell Sarah). Check with `python3 --version`. Package versions are pinned in `requirements.txt` so everyone gets the same results.
+
 1. Accept the GitHub invite, then clone the repo and open the folder in VS Code.
 2. Create and activate a virtual environment, install packages and the NLTK data:
    ```bash
@@ -39,7 +41,7 @@ reports/               report drafts
    pip install -r requirements.txt
    python -m nltk.downloader stopwords wordnet
    ```
-3. Check the set-up: `python -m unittest discover -v -s tests` (every test shows as skipped, no errors).
+3. Check the set-up: `python -m unittest discover -v -s tests` (no errors or failures; tests for stages not yet written show as skipped).
 
 ## Data
 
@@ -58,10 +60,10 @@ Run `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) and com
 | File | SHA-256 | Rows |
 |---|---|---|
 | `data/raw/311_requests_2025.csv.gz` | `9e1881bf1961fc22d9544f094541e330201f65460252824e8a6049d913063ef8` | 518,841 (20 columns) |
-| `data/raw/yelp/yelp_academic_dataset_business.json` | `392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f` | 150,346 (14,504 in Philadelphia) |
-| `data/raw/yelp/yelp_academic_dataset_review.json` | `a4edc050d14eec25373a75e7ee211d42f49f14f47230837d8c7849eb9c5f2f96` | 6,990,280 (966,267 for Philadelphia businesses) |
+| `data/raw/yelp/yelp_academic_dataset_business.json` | `392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f` | 150,346 (14,565 inside the City Limits) |
+| `data/raw/yelp/yelp_academic_dataset_review.json` | `a4edc050d14eec25373a75e7ee211d42f49f14f47230837d8c7849eb9c5f2f96` | 6,990,280 (965,305 for Philadelphia businesses) |
 
-After `python -m src.acquire`, check the Philadelphia review file has **966,267** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
+After `python -m src.acquire`, check the Philadelphia review file has **965,305** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
 
 ## Running the pipeline
 
