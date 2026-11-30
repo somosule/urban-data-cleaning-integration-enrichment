@@ -27,24 +27,40 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 
 1. `service_request_id` and `business_id` are never changed at any stage.
 2. Every match table has a `strategy` column (`A`, `B` or `C`) and the columns below, so the three can be stacked.
-3. ZIP codes and council districts are cleaned the same way in both datasets, so area joins match.
+3. ZIP codes and council districts are assigned the same way in both datasets: from location, by
+   point in polygon with the H3 boundary files (D04, D16). The typed ZIP is kept as `zipcode_typed`.
+4. Boundary columns are renamed on load with `BOUNDARY_COLUMN_RENAMES` in config.py
+   (`CODE` to `zipcode`, `DISTRICT` to `district`, `LISTNAME` to `neighborhood`). Files in
+   `data/raw/boundaries/` are never edited.
 
 ## Stage outputs
 
 | Name in config.py | Produced by | Columns |
 |---|---|---|
 | `ACQ_311` | acquire (S4) | the raw 20 columns, as text |
-| `ACQ_BUSINESS` | acquire (S4) | Yelp business fields for the 14,504 Philadelphia businesses |
-| `ACQ_REVIEWS` | acquire (S4) | `review_id, user_id, business_id, stars, useful, funny, cool, text, date` (966,267 rows) |
+| `ACQ_BUSINESS` | acquire (S4) | Yelp business fields for the 14,565 businesses inside the City Limits (D01) |
+| `ACQ_REVIEWS` | acquire (S4) | `review_id, user_id, business_id, stars, useful, funny, cool, text, date` (reviews of those businesses) |
 | `CLEAN_311` | clean_311 (P2) | `service_request_id, complaint_type, service_name, agency_responsible, status, status_notes, requested_datetime, closed_datetime, days_to_close, month, weekday, hour, address, zipcode, lat, lon, district, has_location, is_service_not_needed, auto_closed, close_outlier` |
-| `CLEAN_BUSINESS` | clean_yelp (S7) | `business_id, name, category_group, stars, review_count, is_open, address, zipcode, lat, lon, district, is_<group> flags` |
-| `BUSINESS_TEXT` | text_features (H5) | `business_id, n_reviews, cleanliness_rate, parking_rate` |
+| `CLEAN_BUSINESS` | clean_yelp (S7) | `business_id, name, categories, has_categories, category_group, stars, review_count, is_open, address, zipcode, zipcode_typed, lat, lon, district, is_<group> flags` |
+| `BUSINESS_TEXT` | text_features (H5) | `business_id, n_reviews, cleanliness_rate` |
 | `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, similarity (empty), strategy='A'`; plus a per-complaint count within the radius |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
 | `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
 | `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | 1,000 rows (seed 42); no business names, addresses or review text |
+| `COMPLAINT_NEAREST` | analysis (H6) | `service_request_id, complaint_type, zipcode, district, month, nearest_business_id, nearest_distance_m, nearest_category_group, nearest_is_open, n_within_100m, n_within_200m, top_c_business_id, top_c_category_group` (not committed) |
+| `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (committed: counts only) |
+| `CATEGORY_CLUSTER_CHECK` | clean_yelp (S7) | crosstab of k-means cluster by `category_group` (counts only; committed) |
+| `ZIP_CLUSTERS` | analysis (H6) | `zipcode, cluster, cluster_name` plus the complaint-type shares (committed) |
+| `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
 
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group scores between 0 and 1.
+
+## Complaint groups (D21)
+
+`BUSINESS_RELATED_TYPES`, `NON_BUSINESS_TYPES` and `SANITATION_TYPES` in `src/config.py` are the only
+definitions of these groups. Never retype the lists in a stage file; import them from config.
+"Real complaints" exclude Information Requests, "Service Not Needed" and duplicates (D05).
+See `docs/analysis_plan.md`.
 
 ## Category groups (priority order, D08)
 
