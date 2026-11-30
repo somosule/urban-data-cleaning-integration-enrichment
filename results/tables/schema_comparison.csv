@@ -1,0 +1,11 @@
+concept,column_311,column_yelp,difference,how_we_handle_it
+Record ID,service_request_id,business_id; review_id,No shared ID between the datasets,"Linked by location (A), category (B) or both (C); IDs never changed"
+Location,"lat, lon (text in the file)","latitude, longitude (numbers)",Different names and types; 311 has missing and invalid points,Renamed to lat and lon as floats; invalid points flagged in cleaning
+ZIP code,zipcode (often ZIP+4 or blank),postal_code (5 digits),Different names and formats,Both cleaned to a 5-digit text column called zipcode
+Address,address (upper case; '-' for none),address (mixed case),Different formats; used for duplicates only,Kept out of committed tables
+Category,service_type / service_name (one label),categories (comma-separated list),Single label vs many labels,Yelp grouped into about 9 category groups (D08); 311 uses service_type
+Time,"requested_datetime, closed_datetime (UTC, 2025)","review date (local, 2005 to Jan 2022)",Different time zones and years,311 converted to America/New_York; time mismatch handled in D13
+Free text,status_notes (short); subject (empty),review text (median 84 words),311 has almost no free text,NLP is done on the Yelp reviews (H5)
+Status,status (Open or Closed),is_open (1 or 0),Different meaning: request status vs business still trading,Kept separately; is_open used for D13
+Rating,-,"stars, review_count",Only in Yelp,Used in the analysis
+Format,"CSV, all text, 20 columns","JSON lines, nested fields (attributes, hours)",Different file formats,311 read with dtype=str; Yelp read in chunks

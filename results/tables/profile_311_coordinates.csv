@@ -1,0 +1,7 @@
+check,rows
+Real complaints,233365
+Missing latitude or longitude,1291
+Zero latitude or longitude,0
+"Swapped (latitude near -75, longitude near 40)",0
+Outside valid range (|lat| > 90 or |lon| > 180),0
+Has a point but outside the City Limits,23
