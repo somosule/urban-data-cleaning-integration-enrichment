@@ -15,8 +15,8 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D04 | ZIP codes: format and invalid values. Proposed in review of H3: assign ZIP and district by location (point in polygon) for both datasets; keep the typed ZIP as `zipcode_typed` | Patrick | Sat 28 Nov | P2 | Open |
 | D05 | 311 duplicates: what counts as the same event; excluding Information Requests by `service_name` (285,476 rows; 18 have a blank `service_type`) | Patrick | Sat 28 Nov | P2 | Open |
 | D06 | 311 missing values: strategy per column | Patrick | Sat 28 Nov | P2 | Open |
-| D07 | Yelp duplicate listings | Sarah | Sun 29 Nov | S7 | Open |
-| D08 | Yelp category groups and the priority rule, validated by the clustering check (D22) | Sarah | Sun 29 Nov | S7 | Open |
+| D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
+| D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D09 | Text processing steps and text feature(s), including the cleanliness word list | Henrietta | Mon 30 Nov | H5 | Open |
 | D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
@@ -25,12 +25,12 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Proposed |
 | D15 | Official run and final dataset (proposed: commit a 1,000-row sample and summary, not the full file) | Sarah | Mon 30 Nov | A3 | Proposed |
 | D16 | Areas: ZIP codes (48) and 2024 council districts (10); neighborhoods (159) if time allows. Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
-| D17 | Yelp missing values and invalid locations | Sarah | Sun 29 Nov | S7 | Open |
+| D17 | Yelp missing values and invalid locations: flagged, never filled in; nothing dropped in S7 (strategy per column in missing_values_yelp.csv). ZIP and district come from location for all 14,543 businesses; 979 typed ZIPs disagree with the map and are kept as zipcode_typed. Businesses outside the City Limits were already dropped in S4 (D01) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Proposed |
 | D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Proposed |
 | D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared | Patrick | Mon 30 Nov | P4 | Open |
 | D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Proposed |
-| D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
+| D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI): done in S7, k = 8, ARI 0.301 for the selected seed (median 0.351, range 0.214 to 0.523 across 10 seeds); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score (H6) | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
 
 ---
 
@@ -129,3 +129,15 @@ businesses outside the city limits are dropped in S4 (acquire.py, D01).
 The brief's learning outcomes include clustering, so we do two small analyses: a check of our
 category groups (does k-means on the Yelp category labels agree with D08?) and a grouping of ZIPs by
 their complaint mix for RQ1. Method, outputs and owners: `docs/analysis_plan.md`, section 5.
+
+**Result of (a), S7.** k = 8, one cluster per group that has labelled businesses (the 9 Other
+businesses have no labels and are left out). Over 10 fixed seeds the adjusted Rand index is 0.301 for
+the selected (lowest-inertia) run, median 0.351, range 0.214 to 0.523. The check supports the
+Nightlife & Bars group (its own cluster: 1,324 of 1,488 businesses), and the Food, Beauty and Home
+groups, which k-means splits into sub-types (Food into restaurants 2,631, coffee and bakeries 2,347
+and pizza 761; Beauty into hair 460 and nails 439; Home & Local Services 913 in their own cluster).
+It does not support separating Retail, Health & Medical, Automotive and Leisure & Culture: most of
+these sit in one mixed cluster of 5,377 businesses. We keep the D08 groups, because they are needed to
+link complaint types to business types (D11), and report this as a limitation: those four groups are
+defined by the priority rule, not by distinct label patterns. Tables:
+`results/tables/category_cluster_check.csv` and `category_cluster_summary.csv`.

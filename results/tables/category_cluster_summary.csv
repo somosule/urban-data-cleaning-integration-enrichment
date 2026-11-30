@@ -1,0 +1,9 @@
+cluster,top_labels,businesses,k,adjusted_rand_index,ari_min_across_seeds,ari_median_across_seeds,ari_max_across_seeds
+1,"Shopping, Health & Medical, Automotive, Local Services, Active Life",5377,8,0.301,0.214,0.351,0.523
+2,"Pizza, Restaurants, Italian, Sandwiches, Chicken Wings",769,8,0.301,0.214,0.351,0.523
+3,"Restaurants, Chinese, American (New), Sandwiches, Breakfast & Brunch",2653,8,0.301,0.214,0.351,0.523
+4,"Food, Coffee & Tea, Restaurants, Bakeries, Specialty Food",2387,8,0.301,0.214,0.351,0.523
+5,"Hair Salons, Beauty & Spas, Barbers, Hair Stylists, Men's Hair Salons",537,8,0.301,0.214,0.351,0.523
+6,"Nail Salons, Beauty & Spas, Hair Removal, Waxing, Massage",447,8,0.301,0.214,0.351,0.523
+7,"Home Services, Real Estate, Apartments, Contractors, Real Estate Services",1040,8,0.301,0.214,0.351,0.523
+8,"Nightlife, Bars, Restaurants, American (New), Pubs",1324,8,0.301,0.214,0.351,0.523
