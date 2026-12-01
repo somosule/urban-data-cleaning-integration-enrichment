@@ -24,8 +24,8 @@ from src.utils import log_shape, stage_timer
 
 ID_MAP = config.DATA_PROCESSED / "business_id_map.csv"   # written by clean_yelp (S7)
 TOP_KEYWORDS = 10             # keywords kept per category group
-TFIDF_MIN_DF = 5              # a word must appear in at least 5 reviews
-TFIDF_MAX_FEATURES = 5000
+TFIDF_MIN_DF = config.REVIEW_TFIDF_MIN_DF   # set in config.py (C2)
+TFIDF_MAX_FEATURES = config.REVIEW_TFIDF_MAX_FEATURES
 SHORT_REVIEW_WORDS = 5        # reviews under 5 words are kept but counted
 TOP_ZIPS = 3                  # ZIP codes listed per complaint type
 NO_NOTE = "No note"           # status_notes value for blanks (D06)
