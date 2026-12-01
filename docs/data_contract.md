@@ -46,8 +46,10 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, rank, similarity (empty), strategy='A', n_within_radius, is_open`; up to 5 nearest businesses per located complaint |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
 | `strategy_b_report.csv` | integrate_features (P4) | match rate by complaint type at thresholds 0.1, 0.2 and 0.3; at 0.2, share of the seven linked types matching their keyword-map group |
-| `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
-| `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | no longer made: no sample is committed (D15) |
+| `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, one top business per matched complaint, `strategy='C'` |
+| `INTEGRATED` | integrate_hybrid (P5) | full local 311 dataset, with the selected Strategy C match and prefixed business attributes; unmatched complaints are retained |
+| `INTEGRATED_SUMMARY` | integrate_hybrid (P5) | local complaint count, Strategy C match count and match rate |
+| `STRATEGY_COMPARISON` | integrate_hybrid (P5) | local A/B/C match rates on located complaints, A/C category agreement, B keyword-map accuracy, B/C threshold checks, and cosine/Jaccard best-group agreement |
 | `COMPLAINT_NEAREST` | analysis (H6) | `service_request_id, complaint_type, zipcode, district, month, nearest_business_id, nearest_distance_m, nearest_category_group, nearest_is_open, n_within_100m, n_within_200m, top_c_business_id, top_c_category_group` (not committed) |
 | `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (made locally, not committed: D15) |
 | `CATEGORY_CLUSTER_CHECK` | clean_yelp (S7) | crosstab of k-means cluster by `category_group` (counts only; made locally, not committed: D15) |
@@ -57,6 +59,10 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group cosine scores
 between 0 and 1, with Jaccard similarity as a check column. Group documents use the Yelp category labels
 in `src.clean_yelp.GROUP_LABELS`; `Other` is excluded. Strategy B's TF-IDF uses `LABEL_TFIDF_*` settings.
+Strategy C uses those cosine scores: businesses within 100 m whose category group scores at least 0.2
+are ranked by `similarity * (1 - distance_m / 100)`, with nearer businesses breaking score ties.
+The integrated dataset and comparison outputs are written locally and are not committed (D15); no sample
+dataset is produced.
 
 ## Complaint groups (D21)
 
