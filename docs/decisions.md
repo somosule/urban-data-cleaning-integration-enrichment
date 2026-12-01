@@ -19,7 +19,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Agreed |
 | D10 | Strategy A: haversine distance (BallTree); main radius 100 m; RQ3 and RQ4 re-run once at 200 m; complaints matched at 50, 100, 200 and 400 m reported as a coverage table | Patrick | Tue 1 Dec | P3 | Agreed |
-| D11 | Strategy B: TF-IDF (unigrams and bigrams, H5's preprocess_text) on complaint text = label + its keyword-map keywords, and category-group text = the group's Yelp labels (D08) + the keywords of the map rows linked to it; cosine similarity (Jaccard as a check); a type matches its best group if similarity is at least 0.2 (checks at 0.1 and 0.3); 'No related category' types never match. Labels alone matched 0 of 41 types | Patrick | Tue 1 Dec | P4 | Agreed |
+| D11 | Strategy B: TF-IDF (unigrams and bigrams, H5's preprocess_text) on complaint text = label + its keyword-map keywords, and category-group text = the group's Yelp labels (D08) + the keywords of the map rows linked to it; cosine similarity (Jaccard as a check); a type matches its best group if similarity is at least 0.2 (checks at 0.1 and 0.3); 'No related category' types and types not in the map never match. Labels alone matched 0 of 41 types | Patrick | Tue 1 Dec | P4 | Agreed |
 | D12 | Strategy C: candidates are businesses within 100 m whose category passes the 0.2 threshold; score = similarity x (1 - distance / 100 m); the highest score wins | Patrick | Tue 1 Dec | P5 | Agreed |
 | D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Agreed |
 | D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Agreed |
@@ -243,7 +243,9 @@ Settings are in src/config.py (C2); match counts come from the official run.
   6 of 7 match the map's first-choice group (Illegal Dumping goes to Home & Local Services, its second choice); the 34
   unrelated types all score 0.11 or less. A threshold of 0.2 separates them; at 0.1 one unrelated type would pass and at
   0.3 six of the seven real links would be lost, so 0.2 is the main threshold and 0.1 and 0.3 are the checks.
-  'No related category' types never match (C9). Because the map feeds B, agreement with the map is not an independent
+  'No related category' types never match (C9), and neither do the 44 complaint types not in the map: their text
+  is the label alone, so a shared word can pass 0.2 by coincidence (Service Not Needed matched Home & Local Services
+  through 'Services'; it is not a complaint, C7). Because the map feeds B, agreement with the map is not an independent
   check; the independent evidence is that no unrelated type reaches the threshold, Jaccard against cosine, and the hand
   check of 20 Strategy C matches (H8).
 - **D12 Strategy C.** Candidates must pass both strategies: within 100 m (A) and a category similarity of at

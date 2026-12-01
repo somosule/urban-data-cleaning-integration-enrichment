@@ -142,6 +142,7 @@ def _matched_types(similarity, threshold, keyword_map):
     best = best[
         best["similarity"].ge(threshold)
         & ~best["complaint_type"].isin(no_related)
+        & best["complaint_type"].isin(primary_groups.index)   # types not in the map never match (C9)
         & best["category_group"].ne("Other")
     ]
     return best
