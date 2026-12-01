@@ -45,6 +45,8 @@ CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # made locally, 
 ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # made locally, not committed (D15)
 CATEGORY_KEYWORDS = TABLES / "category_keywords.csv"             # made locally, not committed (D15)
 COMPLAINT_SUMMARIES = TABLES / "complaint_summaries.csv"         # made locally, not committed (D15)
+STRATEGY_A_RADIUS = TABLES / "strategy_a_radius.csv"             # made locally, not committed (D15)
+STRATEGY_COMPARISON = TABLES / "strategy_comparison.csv"         # made locally, not committed (D15)
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [
@@ -58,10 +60,14 @@ EXPECTED_311_COLUMNS = [
 PHILLY_ZIP_PREFIX = "191"        # D01
 YELP_CHUNKSIZE = 200_000         # D14
 LOCAL_TZ = "America/New_York"
-MATCH_RADIUS_M = 100             # D10 (200 m as sensitivity check)
+MATCH_RADIUS_M = 100             # D10: main radius for Strategies A and C
+SENSITIVITY_RADIUS_M = 200       # D10: RQ3 and RQ4 re-run once at this radius (C12)
 RADII_TO_COMPARE_M = [50, 100, 200, 400]
 NEAREST_K = 5                    # businesses stored per complaint
-SIMILARITY_THRESHOLD = None      # D11: set from the score distribution
+SIMILARITY_THRESHOLD = 0.2       # D11: a complaint type matches a category group at or above this
+SIMILARITY_THRESHOLDS_TO_COMPARE = [0.1, 0.2, 0.3]   # D11: threshold checks (C12)
+LABEL_TFIDF_NGRAM_RANGE = (1, 2) # D11: Strategies B and C, label words and two-word phrases (C10)
+LABEL_TFIDF_MIN_DF = 1           # D11: labels are short; keep every word (C10)
 REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
 REVIEW_TFIDF_MIN_DF = 5          # D09: review keywords only; a word must appear in at least 5 reviews
@@ -81,9 +87,10 @@ SAMPLE_ROWS = 1000               # D15
 # ---- Analysis settings (docs/analysis_plan.md; D00, D18, D21) ----
 SIGNIFICANCE_LEVEL = 0.05        # D18
 CONCENTRATION_TOP_SHARE = 0.10   # RQ1: share of complaints in the top 10% of ZIPs
-NEAREST_RADIUS_M = 100           # RQ3: beyond this, "No business within 100 m"
+NEAREST_RADIUS_M = MATCH_RADIUS_M   # RQ3: beyond this, "No business within 100 m" (same radius, C2)
 NO_NEARBY_BUSINESS = "No business within 100 m"
 MIN_AREA_KM2 = 1.0               # RQ2 sensitivity: drop ZIPs smaller than this
+RATE_LOG_OFFSET = 1              # RQ2: log(1 + rate), so ZIPs with a zero stay in (D18)
 PROJECTED_CRS = "EPSG:32618"     # metres, for areas in km2
 RESTAURANT_GROUP = "Food & Restaurants"  # RQ4
 # Category groups in priority order (D08); the first match wins. Set in data_contract.md.

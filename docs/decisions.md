@@ -18,17 +18,17 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Agreed |
-| D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
-| D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
-| D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
+| D10 | Strategy A: haversine distance (BallTree); main radius 100 m; RQ3 and RQ4 re-run once at 200 m; complaints matched at 50, 100, 200 and 400 m reported as a coverage table | Patrick | Tue 1 Dec | P3 | Agreed |
+| D11 | Strategy B: TF-IDF on complaint and category label words (unigrams and bigrams); cosine similarity (Jaccard as a check); each category group is described by its Yelp category labels (D08); a type matches a group if similarity is at least 0.2 (checks at 0.1 and 0.3); 'No related category' types never match; checked against the keyword map (#5) | Patrick | Tue 1 Dec | P4 | Agreed |
+| D12 | Strategy C: candidates are businesses within 100 m whose category passes the 0.2 threshold; score = similarity x (1 - distance / 100 m); the highest score wins | Patrick | Tue 1 Dec | P5 | Agreed |
 | D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Agreed |
 | D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Agreed |
-| D15 | Official run and final dataset: run the full pipeline once, on Tue 1 Dec evening once every code task is merged (Wed 2 Dec if code complete slips); tables (CSV) and figures (PNG) are made locally and used in the report only. Nothing is committed under data/ or results/ (no sample, tables, figures, 311 or boundary files): GitHub holds the code and the README, which says how to download every dataset and reproduce every result. Confirmed by Dr Khan by email, Mon 30 Nov | Sarah | Mon 30 Nov | S20, S21 | Agreed |
+| D15 | Official run and final dataset: run the full pipeline once, on Tue 1 Dec evening once every code task is merged (Wed 2 Dec if code complete slips); tables (CSV) and figures (PNG) are made locally and used in the report only. Nothing is committed under data/ or results/ (no sample, tables, figures, 311 or boundary files): GitHub holds the code and the README, which says how to download every dataset and reproduce every result. Confirmed by Dr Khan by email, Mon 30 Nov. If a bug is found after the official run: fix it in a reviewed pull request, re-run the whole pipeline (never one stage on its own), tag the commit code-complete-2, and the report states which run its numbers come from. The README lists the commands and the expected counts | Sarah | Mon 30 Nov | S20, S21 | Agreed |
 | D16 | Areas: ZIP codes (48) and 2024 council districts (10); neighborhoods (159) if time allows. Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
 | D17 | Yelp missing values and invalid locations: flagged, never filled in; nothing dropped in S7 (strategy per column in missing_values_yelp.csv). ZIP and district come from location for all 14,543 businesses; 979 typed ZIPs disagree with the map and are kept as zipcode_typed. Businesses outside the City Limits were already dropped in S4 (D01) | Sarah | Sun 29 Nov | S7 | Agreed |
-| D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Agreed |
+| D18 | Statistical tests: Spearman and log-log OLS on log(1 + rate) (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4), counting sanitation complaints within 100 m of each restaurant; RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Agreed |
 | D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Agreed |
-| D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared | Patrick | Mon 30 Nov | P4 | Open |
+| D20 | Match: A = at least one business within 100 m; B = best category similarity at least 0.2; C = at least one business within 100 m passing 0.2. Compared on the same located complaints by match rate, agreement (A's nearest and C's top business in the same category group) and a hand check of 20 C matches (H8). RQ3 and RQ4 use Strategy A only (location), because B and C choose businesses by category similarity, which would make the RQ3 test circular; the optional Strategy C rerun of RQ3 is descriptive, with no test | Patrick | Tue 1 Dec | P4, P5 | Agreed |
 | D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Agreed |
 | D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI): done in S7, k = 8, ARI 0.301 for the selected seed (median 0.351, range 0.214 to 0.523 across 10 seeds); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score (H6) | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
 
@@ -221,6 +221,52 @@ these sit in one mixed cluster of 5,377 businesses. We keep the D08 groups, beca
 link complaint types to business types (D11), and report this as a limitation: those four groups are
 defined by the priority rule, not by distinct label patterns. Tables:
 `results/tables/category_cluster_check.csv` and `category_cluster_summary.csv`.
+
+
+## D10, D11, D12, D20: Integration strategies (agreed Tue 1 Dec)
+
+Settings are in src/config.py (C2); match counts come from the official run.
+
+- **D10 Strategy A.** Haversine distance with a BallTree: exact distances on latitude and longitude
+  without reprojecting, and fast for 223,000 complaints. Main radius 100 m: about one city block, close to the
+  typical distance from a complaint to its nearest business (119 m in profiling). The radius is tested two ways:
+  a coverage table (share of complaints with at least one business within 50, 100, 200 and 400 m) and one
+  re-run of RQ3 and RQ4 at 200 m. Only one setting changes in the re-run (C12), so any change in a finding can
+  be traced to the radius.
+- **D11 Strategy B.** Each complaint type's label is compared with a text for each category group made of that
+  group's Yelp category labels (clean_yelp.GROUP_LABELS, D08), so B uses the same groups as everything else (C4).
+  The keyword map (#5) is not an input to B: it is the check. B's accuracy is the share of the 7 linked complaint
+  types that B matches to the same group as the map, so B is judged on evidence, not only on a count.
+  TF-IDF on the label words (unigrams and bigrams, the same set-up for B and C, C10), compared with cosine similarity; one measure is enough (instructor), Jaccard is
+  reported as a check. A fixed threshold of 0.2 is simple to explain; results at 0.1 and 0.3 show whether the
+  findings depend on it. 'No related category' types never match, because forcing them into a group would invent
+  links (C9).
+- **D12 Strategy C.** Candidates must pass both strategies: within 100 m (A) and a category similarity of at
+  least 0.2 (B). Score = similarity x (1 - distance / 100 m), so closeness and relevance must both be high; a
+  business next to the complaint keeps its full similarity and one at 100 m scores 0. There is no extra weight to
+  choose, and C uses the same radius and threshold as A and B (C2).
+- **D20 Comparison.** All three strategies are compared on the same complaints, those with a location (C8):
+  share of complaints matched; agreement between A's nearest business and C's top business (same category group);
+  and a hand check of 20 Strategy C matches (H8), so the comparison rests on more than a count.
+- **Which strategy feeds which research question.** RQ1 and RQ2 use no matching (RQ1 uses complaints only;
+  RQ2 counts complaints and businesses per ZIP code by location). RQ3 and RQ4 use Strategy A only: it links a
+  complaint to a business by location alone, without looking at complaint types or categories. B and C choose
+  businesses partly because their category is similar to the complaint type, so using them to test whether
+  complaint types differ by business category (RQ3) would find a relationship the matching built in: the test
+  would be circular. B and C answer the Phase 3 question (which linking method gives the most plausible matches)
+  through the comparison above. The optional rerun of RQ3 with Strategy C is reported as a descriptive comparison
+  (how the picture changes when relevance is added to distance), with no significance test.
+
+## Analysis choices (agreed Tue 1 Dec; part of D18)
+
+- **RQ2 zeros.** Some ZIP codes may have no businesses or very few complaints, and log(0) is undefined.
+  The log-log regressions use log(1 + rate) for both variables (config.RATE_LOG_OFFSET), so every ZIP stays in
+  and none is dropped silently. Spearman needs no change (it uses ranks). The check that drops ZIPs under
+  1 km2 (config.MIN_AREA_KM2) stays.
+- **RQ4 direction.** RQ4 asks how many sanitation complaints are near each restaurant, so the count is made
+  around each restaurant: sanitation complaints within 100 m (and 200 m for the check), using the same haversine
+  BallTree as Strategy A. Counting from MATCH_A (each complaint's 5 nearest businesses) would undercount in
+  busy areas, where a restaurant can be within 100 m of a complaint without being one of its 5 nearest.
 
 ---
 
