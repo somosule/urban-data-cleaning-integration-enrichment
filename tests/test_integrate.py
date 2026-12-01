@@ -13,13 +13,14 @@ class TestIntegrate(unittest.TestCase):
         })
         tree = integrate_geo.build_tree(business)
         self.assertEqual(tree.data.shape[0], 2)
-        self.assertEqual(tree._business_positions, [0, 1])
+        self.assertEqual(tree._business_rows.tolist(), [0, 1])
 
     def test_match_by_radius(self):
         business = pd.DataFrame({
             "business_id": ["near", "middle", "far", "west"],
             "lat": [39.9501, 39.9510, 39.9700, 39.9501],
             "lon": [-75.1601, -75.1610, -75.1800, -75.1700],
+            "is_open": [1, 0, 1, 1],
         })
         df311 = pd.DataFrame({
             "service_request_id": ["c1", "missing"],
@@ -35,6 +36,28 @@ class TestIntegrate(unittest.TestCase):
         self.assertLessEqual(len(matches), 4)
         self.assertTrue((matches["distance_m"] >= 0).all())
         self.assertTrue((matches["n_within_radius"] >= 1).all())
+        self.assertIn("is_open", matches.columns)
+
+    def test_match_by_radius_distance_rank_and_non_default_index(self):
+        business = pd.DataFrame({
+            "business_id": ["farther", "nearest"],
+            "lat": [0.002, 0.001],
+            "lon": [0.0, 0.0],
+            "is_open": [0, 1],
+        }, index=[20, 10])
+        df311 = pd.DataFrame({
+            "service_request_id": ["c1"],
+            "lat": [0.0],
+            "lon": [0.0],
+        })
+
+        tree = integrate_geo.build_tree(business)
+        matches = integrate_geo.match_by_radius(df311, business, tree, 100)
+
+        self.assertEqual(matches["business_id"].tolist(), ["nearest", "farther"])
+        self.assertEqual(matches["rank"].tolist(), [1, 2])
+        self.assertAlmostEqual(matches.loc[0, "distance_m"], 111.2, delta=0.2)
+        self.assertEqual(matches["is_open"].tolist(), [1, 0])
 
     def test_radius_table(self):
         business = pd.DataFrame({

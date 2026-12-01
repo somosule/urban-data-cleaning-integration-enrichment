@@ -18,6 +18,7 @@ from .config import (
     MATCH_RADIUS_M,
     NEAREST_K,
     RADII_TO_COMPARE_M,
+    STRATEGY_A_RADIUS,
 )
 from .utils import log_shape, stage_timer
 
@@ -40,7 +41,7 @@ def build_tree(business):
 
     radians = coordinates.to_numpy(dtype=float) * (np.pi / 180.0)
     tree = BallTree(radians, metric="haversine")
-    tree._business_positions = coordinates.index.to_list()
+    tree._business_rows = np.flatnonzero(valid.to_numpy())
     return tree
 
 
@@ -54,51 +55,44 @@ def _complaint_coordinates(df311):
 
 
 def match_by_radius(df311, business, tree, radius_m):
-    """Count within radius and the 5 nearest businesses."""
+    """Count within radius and return the NEAREST_K businesses, ranked nearest first."""
     if radius_m < 0:
         raise ValueError("radius_m must be non-negative")
-    required = {"business_id", "lat", "lon"}
+    required = {"business_id", "is_open", "lat", "lon"}
     missing = required - set(business.columns)
     if missing:
         raise KeyError(f"match_by_radius needs business columns: {sorted(missing)}")
     if "service_request_id" not in df311.columns:
         raise KeyError("match_by_radius needs service_request_id")
 
-    coordinates = business[["lat", "lon"]].apply(pd.to_numeric, errors="coerce")
-    valid_business = coordinates["lat"].between(-90, 90) & coordinates["lon"].between(-180, 180)
-    valid_business &= coordinates.notna().all(axis=1)
-
     complaint_coordinates = _complaint_coordinates(df311)
-    rows = []
-    if complaint_coordinates is not None:
-        complaint_points, valid_complaints = complaint_coordinates
-        radius_radians = radius_m / EARTH_RADIUS_M
-        for position in range(len(df311)):
-            if not valid_complaints.iloc[position]:
-                continue
+    if complaint_coordinates is None:
+        raise KeyError("match_by_radius needs lat and lon")
+    complaint_points, valid_complaints = complaint_coordinates
+    located = valid_complaints.to_numpy()
+    points = np.radians(complaint_points.to_numpy(dtype=float)[located])
+    k = min(NEAREST_K, tree.data.shape[0])
+    columns = [
+        "service_request_id", "business_id", "distance_m", "rank", "similarity",
+        "strategy", "n_within_radius", "is_open",
+    ]
+    if not len(points):
+        return pd.DataFrame(columns=columns)
 
-            point = complaint_points.iloc[position].to_numpy(dtype=float)
-            point_radians = (point * (np.pi / 180.0)).reshape(1, 2)
-            within = tree.query_radius(point_radians, r=radius_radians, count_only=True)
-            count = int(within[0])
+    counts = tree.query_radius(points, r=radius_m / EARTH_RADIUS_M, count_only=True)
+    distances, indices = tree.query(points, k=k)
+    business_rows = tree._business_rows[indices.ravel()]
 
-            distances, indices = tree.query(point_radians, k=min(NEAREST_K, tree.data.shape[0]))
-            business_positions = getattr(tree, "_business_positions", list(range(tree.data.shape[0])))
-            for distance, tree_index in zip(distances[0], indices[0]):
-                business_position = business_positions[int(tree_index)]
-                rows.append({
-                    "service_request_id": df311.iloc[position]["service_request_id"],
-                    "business_id": business.iloc[business_position]["business_id"],
-                    "distance_m": round(float(distance) * EARTH_RADIUS_M, 3),
-                    "similarity": None,
-                    "strategy": "A",
-                    "n_within_radius": count,
-                })
-
-    return pd.DataFrame(rows, columns=[
-        "service_request_id", "business_id", "distance_m", "similarity",
-        "strategy", "n_within_radius",
-    ])
+    return pd.DataFrame({
+        "service_request_id": np.repeat(df311["service_request_id"].to_numpy()[located], k),
+        "business_id": business["business_id"].to_numpy()[business_rows],
+        "distance_m": (distances.ravel() * EARTH_RADIUS_M).round(1),
+        "rank": np.tile(np.arange(1, k + 1), len(points)),
+        "similarity": np.nan,
+        "strategy": "A",
+        "n_within_radius": np.repeat(counts, k),
+        "is_open": business["is_open"].to_numpy()[business_rows],
+    })
 
 
 def radius_table(df311, business, tree):
@@ -108,7 +102,7 @@ def radius_table(df311, business, tree):
         raise KeyError("radius_table needs lat and lon")
     complaint_points, valid_complaints = complaint_coordinates
     valid_points = complaint_points.loc[valid_complaints]
-    points = valid_points.to_numpy(dtype=float) * (3.141592653589793 / 180.0)
+    points = np.radians(valid_points.to_numpy(dtype=float))
     total = int(valid_complaints.sum())
 
     rows = []
@@ -133,14 +127,32 @@ def run():
         tree = build_tree(business)
 
         matches = match_by_radius(df311, business, tree, MATCH_RADIUS_M)
-        log_shape(df311, "311_clean", "loaded for geo matching")
-        log_shape(business, "yelp_business_clean", "loaded for geo matching")
-        log_shape(matches, "matches_a_geo", "matches at 100 m with nearest 5")
+
+        complaint_coordinates = _complaint_coordinates(df311)
+        if complaint_coordinates is None:
+            raise KeyError("run needs 311 lat and lon")
+        _, valid_complaints = complaint_coordinates
+        located_complaints = df311.iloc[np.flatnonzero(valid_complaints.to_numpy())]
+        matched_ids = matches.loc[
+            matches["n_within_radius"] > 0, "service_request_id"
+        ].drop_duplicates()
+        matched_complaints = located_complaints[
+            located_complaints["service_request_id"].isin(matched_ids)
+        ]
+        log_shape(located_complaints, "311_clean", "located complaints")
+        log_shape(
+            matched_complaints,
+            "311_clean",
+            f"complaints with business within {MATCH_RADIUS_M} m",
+        )
+        log_shape(matches, "matches_a_geo", "MATCH_A rows")
 
         MATCH_A.parent.mkdir(parents=True, exist_ok=True)
         matches.to_pickle(MATCH_A)
 
         table = radius_table(df311, business, tree)
+        STRATEGY_A_RADIUS.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(STRATEGY_A_RADIUS, index=False)
         print(table.to_string(index=False))
 
 

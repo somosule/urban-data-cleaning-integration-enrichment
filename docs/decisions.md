@@ -18,7 +18,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Proposed |
-| D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
+| D10 | Strategy A: Haversine BallTree distances in metres; 100 m main radius, with 50 m, 200 m and 400 m sensitivity checks (rationale below) | Patrick | Sun 29 Nov | P3 | Proposed |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
 | D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
 | D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Proposed |
@@ -28,7 +28,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D17 | Yelp missing values and invalid locations: flagged, never filled in; nothing dropped in S7 (strategy per column in missing_values_yelp.csv). ZIP and district come from location for all 14,543 businesses; 979 typed ZIPs disagree with the map and are kept as zipcode_typed. Businesses outside the City Limits were already dropped in S4 (D01) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Proposed |
 | D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Proposed |
-| D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared | Patrick | Mon 30 Nov | P4 | Open |
+| D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared (Strategy A definition below) | Patrick | Mon 30 Nov | P4 | Open |
 | D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Proposed |
 | D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI): done in S7, k = 8, ARI 0.301 for the selected seed (median 0.351, range 0.214 to 0.523 across 10 seeds); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score (H6) | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
 
@@ -168,6 +168,14 @@ a term is kept only if its labels cover at least 10% of the type's complaints), 
 complaints, top 3 ZIP codes, most common status note other than No note, and median days to close
 (closed complaints only). Service Not Needed rows are left out. Counts only, no addresses.
 
+## D10: Strategy A distance and radius (proposed)
+
+Use a BallTree with the haversine metric on latitude/longitude in radians; convert angular
+distances to metres using the mean Earth radius. Use 100 m as the primary definition of nearby.
+Also report 50 m to test immediate proximity, 200 m to capture a wider walkable nearby area, and
+400 m to check the broader neighbourhood scale. The radius summary is written locally to
+`results/tables/strategy_a_radius.csv` and is not committed (D15).
+
 ## D13: Time mismatch (proposed)
 
 Yelp reviews run from 2005 to January 2022 and the 311 data is from 2025, so some businesses have
@@ -187,6 +195,13 @@ open-only run, the report says so. Optional: a 2021 robustness check (P8).
 
 See `docs/analysis_plan.md`, section 4. Every finding in `results/tables/findings.csv` is labelled
 `descriptive` or `statistically supported`; only findings with a test and p < 0.05 get the second label.
+
+## D20: Match definition and comparison (open)
+
+For Strategy A, a complaint is matched when at least one business is within 100 m. MATCH_A stores
+up to five nearest businesses for each located complaint, ranked by distance, with distance, open
+status and the within-radius count so the nearest-business and open-only analyses can filter
+consistently.
 
 ## D21: Complaint groups (proposed)
 

@@ -43,7 +43,7 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `CLEAN_311` | clean_311 (P2) | `service_request_id, complaint_type, service_name, agency_responsible, status, status_notes, requested_datetime, closed_datetime, days_to_close, month, weekday, hour, address, zipcode, zipcode_typed, lat, lon, district, has_location, is_service_not_needed, auto_closed, close_outlier` |
 | `CLEAN_BUSINESS` | clean_yelp (S7) | `business_id, name, categories, has_categories, category_group, stars, review_count, is_open, address, zipcode, zipcode_typed, lat, lon, district, is_<group> flags` |
 | `BUSINESS_TEXT` | text_features (H5) | `business_id, n_reviews, cleanliness_rate` |
-| `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, similarity (empty), strategy='A'`; plus a per-complaint count within the radius |
+| `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, rank, similarity (empty), strategy='A', n_within_radius, is_open`; up to 5 nearest businesses per located complaint |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
 | `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
 | `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | no longer made: no sample is committed (D15) |

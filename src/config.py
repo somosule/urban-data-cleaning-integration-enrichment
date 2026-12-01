@@ -31,6 +31,7 @@ CLEAN_311 = DATA_PROCESSED / "311_clean.pkl"
 CLEAN_BUSINESS = DATA_PROCESSED / "yelp_business_clean.pkl"
 BUSINESS_TEXT = DATA_PROCESSED / "yelp_business_text.pkl"
 MATCH_A = DATA_PROCESSED / "matches_a_geo.pkl"
+STRATEGY_A_RADIUS = TABLES / "strategy_a_radius.csv"
 MATCH_B = DATA_PROCESSED / "matches_b_features.pkl"
 MATCH_C = DATA_PROCESSED / "matches_c_hybrid.pkl"
 INTEGRATED = DATA_PROCESSED / "integrated_dataset.pkl"   # full file, not committed
