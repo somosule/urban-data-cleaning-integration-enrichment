@@ -17,7 +17,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D06 | 311 missing values: replace blank `status_notes` with `No note`; preserve missing `complaint_type`, `status`, `service_name` and `agency_responsible`; report missingness by column | Patrick | Sat 28 Nov | P2 | Proposed |
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
-| D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Proposed |
+| D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Proposed |
 | D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
 | D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
@@ -135,17 +135,24 @@ Reviews used (counts from row_counts.csv):
 
 Preprocessing: lower case; regex tokenizer (letters only); NLTK English stopwords and one-letter
 tokens removed; WordNet lemmatizer (noun forms, so rats becomes rat and mice becomes mouse).
+One-letter words are also dropped after lemmatizing, because WordNet turns "us" into "u".
 
 cleanliness_rate (BUSINESS_TEXT):
 - A review mentions cleanliness if any of its lemmatized words is on CLEANLINESS_WORDS in
-  config.py: clean, cleanliness, dirty, filthy, gross, trash, garbage, litter, smell, smelly, rat,
-  mouse, roach, cockroach, bug, sanitary, unsanitary, hygiene.
+  config.py (32 words): clean, cleaner, cleanest, cleaned, cleaning, cleanly, cleanliness, unclean,
+  dirty, dirtier, dirtiest, filthy, filth, gross, trash, garbage, litter, smell, smelled, smelly,
+  stink, stinky, rat, mouse, roach, cockroach, bug, sanitary, unsanitary, hygiene, hygienic,
+  unhygienic. The lemmatizer handles nouns only, so verb and adjective forms (cleaning, cleaned,
+  dirtier, smelled) are listed. "Dirt" is left out because reviews mostly use it in "dirt cheap".
+  "Cleaner" also matches dry cleaners, which does not affect RQ4 (restaurants only).
 - A mention counts whether it is praise or complaint, with no negation rule (agreed by Sarah, Sat 28).
   The report states this as a limitation: the rate measures how often cleanliness comes up, not
   whether the business is clean.
 - cleanliness_rate = reviews with a mention / all reviews in the window, only for businesses with
-  at least 10 reviews from 2018 onwards: 5,503 businesses, median rate 0.067. The profile notebook
-  counted 5,509 before the duplicate map and the repeat-review step.
+  at least 10 reviews from 2018 onwards: 5,503 businesses, median rate 0.077 (0.067 with the
+  first, 18-word list). 924 businesses (16.8%) have a rate of 0: none of their reviews in the window
+  mention cleanliness. The profile notebook counted 5,509 before the duplicate map and the
+  repeat-review step.
 - parking_rate was dropped in review of #3, because no research question uses it.
 
 Category keywords (results/tables/category_keywords.csv): TF-IDF on the preprocessed reviews

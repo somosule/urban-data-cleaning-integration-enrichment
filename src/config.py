@@ -65,10 +65,13 @@ SIMILARITY_THRESHOLD = None      # D11: set from the score distribution
 REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
 # D09: a review mentions cleanliness if any lemmatized word is on this list (praise or complaint).
-# Lemma forms: rats -> rat, mice -> mouse, roaches -> roach, smells -> smell.
+# Lemma forms: rats -> rat, mice -> mouse, roaches -> roach, smells -> smell. The lemmatizer handles
+# nouns only, so other forms are listed (cleaning, cleaned, dirtier, smelled ...).
 CLEANLINESS_WORDS = [
-    "clean", "cleanliness", "dirty", "filthy", "gross", "trash", "garbage", "litter", "smell",
-    "smelly", "rat", "mouse", "roach", "cockroach", "bug", "sanitary", "unsanitary", "hygiene",
+    "clean", "cleaner", "cleanest", "cleaned", "cleaning", "cleanly", "cleanliness", "unclean",
+    "dirty", "dirtier", "dirtiest", "filthy", "filth", "gross", "trash", "garbage", "litter",
+    "smell", "smelled", "smelly", "stink", "stinky", "rat", "mouse", "roach", "cockroach", "bug",
+    "sanitary", "unsanitary", "hygiene", "hygienic", "unhygienic",
 ]
 RANDOM_SEED = 42
 SAMPLE_ROWS = 1000               # D15

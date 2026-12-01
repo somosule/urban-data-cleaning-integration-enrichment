@@ -64,6 +64,12 @@ class TestTextFeatures(unittest.TestCase):
         self.assertNotIn("and", tokens)
         self.assertEqual(text_features.preprocess_text(None), [])
 
+    def test_no_one_letter_lemmas(self):
+        tokens = text_features.preprocess_text("The bartender treated us really well")
+
+        self.assertNotIn("u", tokens)         # WordNet lemmatizes "us" to "u"
+        self.assertTrue(all(len(t) > 1 for t in tokens))
+
     def test_prepare_reviews(self):
         reviews = pd.DataFrame({
             "business_id": ["dup", "keep", "keep", "keep", "keep"],
@@ -128,6 +134,17 @@ class TestTextFeatures(unittest.TestCase):
         out = text_features.business_text_features(reviews)
 
         self.assertAlmostEqual(out["cleanliness_rate"].iloc[0], 0.3)    # roaches, clean, mice
+
+    def test_cleanliness_counts_other_word_forms(self):
+        reviews = pd.DataFrame({
+            "business_id": ["d"] * 10,
+            "text": ["The cleaning was poor", "Tables were dirtier than last time", "It smelled odd",
+                     "Recently cleaned"] + ["Tasty"] * 6,
+        })
+
+        out = text_features.business_text_features(reviews)
+
+        self.assertAlmostEqual(out["cleanliness_rate"].iloc[0], 0.4)    # forms the lemmatizer misses
 
     def test_run_needs_inputs(self):
         with patch.object(config, "CLEAN_311", Path(self._tmp.name) / "missing.pkl"):

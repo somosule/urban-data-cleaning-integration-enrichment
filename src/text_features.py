@@ -105,11 +105,13 @@ def preprocess_text(text):
     """Lower case, regex tokenizer, NLTK stopwords removed, WordNet lemmatizer (nouns).
 
     Returns a list of tokens: 'The rats were everywhere' -> ['rat', 'everywhere'].
+    One-letter words are dropped before and after lemmatizing ("us" becomes "u").
     """
     if text is None or (not isinstance(text, str) and pd.isna(text)):
         return []
     stops = _stopwords()
-    return [_lemma(t) for t in _TOKEN.findall(str(text).lower()) if len(t) > 1 and t not in stops]
+    lemmas = (_lemma(t) for t in _TOKEN.findall(str(text).lower()) if len(t) > 1 and t not in stops)
+    return [lemma for lemma in lemmas if len(lemma) > 1]   # WordNet turns "us" into "u"
 
 
 def prepare_reviews(reviews, id_map):
@@ -180,7 +182,8 @@ def business_text_features(reviews):
     """n_reviews and cleanliness_rate per business (D09).
 
     A review mentions cleanliness if any of its lemmatized words is on config.CLEANLINESS_WORDS,
-    whether praise or complaint (no negation rule). cleanliness_rate = mentions / n_reviews.
+    whether praise or complaint (no negation rule). The lemmatizer handles nouns only, so the
+    list spells out other forms (cleaning, cleaned, dirtier, smelled ...). cleanliness_rate = mentions / n_reviews.
     Only businesses with at least config.MIN_REVIEWS_FOR_FEATURES reviews in the window are kept.
     """
     words = set(config.CLEANLINESS_WORDS)
@@ -221,7 +224,8 @@ def run():
         log_shape(features, "business_text", "businesses with enough reviews (D09)")
         print(f"BUSINESS_TEXT: {len(features):,} businesses with {config.MIN_REVIEWS_FOR_FEATURES}+ "
               f"reviews from {config.REVIEW_START_YEAR}; median cleanliness_rate "
-              f"{features['cleanliness_rate'].median():.3f}")
+              f"{features['cleanliness_rate'].median():.3f}; "
+              f"{int((features['cleanliness_rate'] == 0).sum()):,} with a rate of 0")
 
         business = pd.read_pickle(config.CLEAN_BUSINESS)
         keywords = category_keywords(reviews, business)
