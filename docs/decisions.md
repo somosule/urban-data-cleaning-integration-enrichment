@@ -8,28 +8,28 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 
 | ID | Decision | Owner | Decide by | Task | Status |
 |---|---|---|---|---|---|
-| D00 | Research questions: four questions, RQ1 to RQ4 (below; full method in docs/analysis_plan.md) | Sarah | Fri 27 Nov | S3 | Proposed |
-| D01 | Study area by location: a business is in Philadelphia if its coordinates fall inside the official City Limits boundary (14,565 of 150,346). The same location rule is used for the 311 data. Rejected: the address rule (city Philadelphia, state PA, ZIP 191xx: 14,504, missing 131 businesses inside the city with misspelled or neighbourhood city names and keeping 70 outside it) and a lat/lon box (20,238; suburbs and Camden NJ) | Sarah | Sat 28 Nov | S4 | Proposed |
-| D02 | 311 column check: all 18 expected columns present; 2 extra (service_type kept as the complaint type; gdb_geomattr_data 100% empty, dropped); subject 100% empty, dropped; column order differs (no effect) | Sarah | Fri 27 Nov | S4 | Proposed |
-| D03 | Invalid locations: non-numeric, missing, zero, swapped or outside the City Limits boundary coordinates become missing. Flag closures completed within 60 seconds as `auto_closed`; flag durations above Q3 + 3 x IQR as `close_outlier` | Patrick | Sat 28 Nov | P2 | Proposed |
-| D04 | ZIP codes: retain the cleaned typed value as `zipcode_typed`; assign `zipcode` and district from point-in-polygon boundary joins. Non-191 typed ZIPs do not override location-based ZIPs | Patrick | Sat 28 Nov | P2 | Proposed |
-| D05 | 311 duplicates: exclude Information Requests by `service_name` (285,476 rows); deduplicate same complaint type + address + Eastern-time day, keeping earliest request (9,061 duplicates removed) | Patrick | Sat 28 Nov | P2 | Proposed |
-| D06 | 311 missing values: replace blank `status_notes` with `No note`; preserve missing `complaint_type`, `status`, `service_name` and `agency_responsible`; report missingness by column | Patrick | Sat 28 Nov | P2 | Proposed |
+| D00 | Research questions: four questions, RQ1 to RQ4 (below; full method in docs/analysis_plan.md) | Sarah | Fri 27 Nov | S3 | Agreed |
+| D01 | Study area by location: a business is in Philadelphia if its coordinates fall inside the official City Limits boundary (14,565 of 150,346). The same location rule is used for the 311 data. Rejected: the address rule (city Philadelphia, state PA, ZIP 191xx: 14,504, missing 131 businesses inside the city with misspelled or neighbourhood city names and keeping 70 outside it) and a lat/lon box (20,238; suburbs and Camden NJ) | Sarah | Sat 28 Nov | S4 | Agreed |
+| D02 | 311 column check: all 18 expected columns present; 2 extra (service_type kept as the complaint type; gdb_geomattr_data 100% empty, dropped); subject 100% empty, dropped; column order differs (no effect) | Sarah | Fri 27 Nov | S4 | Agreed |
+| D03 | Invalid locations: non-numeric, missing, zero, swapped or outside the City Limits boundary coordinates become missing. Flag closures completed within 60 seconds as `auto_closed`; flag durations above Q3 + 3 x IQR as `close_outlier` | Patrick | Sat 28 Nov | P2 | Agreed |
+| D04 | ZIP codes: retain the cleaned typed value as `zipcode_typed`; assign `zipcode` and district from point-in-polygon boundary joins. Non-191 typed ZIPs do not override location-based ZIPs | Patrick | Sat 28 Nov | P2 | Agreed |
+| D05 | 311 duplicates: exclude Information Requests by `service_name` (285,476 rows); deduplicate same complaint type + address + Eastern-time day, keeping earliest request (9,061 duplicates removed) | Patrick | Sat 28 Nov | P2 | Agreed |
+| D06 | 311 missing values: replace blank `status_notes` with `No note`; preserve missing `complaint_type`, `status`, `service_name` and `agency_responsible`; report missingness by column | Patrick | Sat 28 Nov | P2 | Agreed |
 | D07 | Yelp duplicate listings: same name and address after removing punctuation and case; keep the open listing, then the one with more reviews, then the first ID; listings with no address are not checked. 22 removed (14,565 to 14,543); removed IDs mapped in business_id_map.csv | Sarah | Sun 29 Nov | S7 | Agreed |
 | D08 | Yelp category groups: 8 groups plus Other, assigned by a priority rule (first matching group in config.CATEGORY_GROUPS), with an is_<group> flag for every group a business belongs to. Food 6,008, Home 1,919, Retail 1,794, Nightlife 1,488, Beauty 1,139, Leisure 804, Health 719, Automotive 663, Other 9 (no labels). Checked by clustering (D22a) | Sarah | Sun 29 Nov | S7 | Agreed |
-| D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Proposed |
+| D09 | Text processing and text features: reviews from 2018 onwards after the duplicate-listing map and exact repeats; lower case, regex tokens, NLTK stopwords, WordNet lemmas; cleanliness_rate = share of a business's reviews mentioning a cleanliness word (praise or complaint), for businesses with 10+ such reviews (5,503; median 0.077; 924 at 0); top TF-IDF keywords per category group; complaint summaries from the 311 labels | Henrietta | Mon 30 Nov | H5 | Agreed |
 | D10 | Strategy A: distance metric and radius | Patrick | Sun 29 Nov | P3 | Open |
 | D11 | Strategy B: keyword map, features and similarity measure | Patrick | Mon 30 Nov | P4 | Open |
 | D12 | Strategy C: combining proximity and similarity | Patrick | Tue 1 Dec | P5 | Open |
-| D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Proposed |
-| D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Proposed |
-| D15 | Official run and final dataset: run the full pipeline once on Wed 2 Dec; tables (CSV) and figures (PNG) are made locally and used in the report only. Nothing is committed under data/ or results/ (no sample, tables, figures, 311 or boundary files): GitHub holds the code and the README, which says how to download every dataset and reproduce every result. Confirmed by Dr Khan by email, Mon 30 Nov | Sarah | Mon 30 Nov | S20, S21 | Agreed |
+| D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Agreed |
+| D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Agreed |
+| D15 | Official run and final dataset: run the full pipeline once, on Tue 1 Dec evening once every code task is merged (Wed 2 Dec if code complete slips); tables (CSV) and figures (PNG) are made locally and used in the report only. Nothing is committed under data/ or results/ (no sample, tables, figures, 311 or boundary files): GitHub holds the code and the README, which says how to download every dataset and reproduce every result. Confirmed by Dr Khan by email, Mon 30 Nov | Sarah | Mon 30 Nov | S20, S21 | Agreed |
 | D16 | Areas: ZIP codes (48) and 2024 council districts (10); neighborhoods (159) if time allows. Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
 | D17 | Yelp missing values and invalid locations: flagged, never filled in; nothing dropped in S7 (strategy per column in missing_values_yelp.csv). ZIP and district come from location for all 14,543 businesses; 979 typed ZIPs disagree with the map and are kept as zipcode_typed. Businesses outside the City Limits were already dropped in S4 (D01) | Sarah | Sun 29 Nov | S7 | Agreed |
-| D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Proposed |
-| D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Proposed |
+| D18 | Statistical tests: Spearman and log-log OLS (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4); RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Agreed |
+| D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Agreed |
 | D20 | Definition of a match for Strategies A, B and C, and how the strategies are compared | Patrick | Mon 30 Nov | P4 | Open |
-| D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Proposed |
+| D21 | Complaint groups: business-related, non-business (comparison) and sanitation lists, fixed in config.py | Sarah | Fri 27 Nov | S3 | Agreed |
 | D22 | Clustering: (a) TF-IDF and k-means on business category labels, compared with the rule-based groups (ARI): done in S7, k = 8, ARI 0.301 for the selected seed (median 0.351, range 0.214 to 0.523 across 10 seeds); (b) k-means on each ZIP's complaint mix, k from 3 to 6 by silhouette score (H6) | Sarah, Henrietta | Sun 29 Nov | S7, H6 | Proposed |
 
 ---
@@ -88,7 +88,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 - Column order differs from the brief; no effect, because columns are selected by name.
 - Source: `results/tables/column_check_311.csv`.
 
-## D03: 311 locations and closure flags (proposed)
+## D03: 311 locations and closure flags (agreed)
 
 - Parse coordinates as numbers; zero coordinates, swapped latitude/longitude, missing or
   non-numeric coordinates, and points outside the City Limits polygon have both coordinates
@@ -98,7 +98,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
   valid request and close timestamps.
 - Boundary-file or spatial-join failures are errors; the pipeline does not substitute a bounding box.
 
-## D04: 311 ZIP codes and districts (proposed)
+## D04: 311 ZIP codes and districts (agreed)
 
 - Preserve the cleaned raw ZIP as `zipcode_typed` (five-digit text; invalid and non-191 values are
   missing). This is a diagnostic field, not the area-join key.
@@ -107,7 +107,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 - The polygon-derived ZIP is the analysis key, including for complaints whose typed ZIP is absent
   or invalid. A point outside a polygon has no assigned value.
 
-## D05: Information Requests and duplicates (proposed)
+## D05: Information Requests and duplicates (agreed)
 
 - Exclude rows whose `service_name` is `Information Request` before other row-level cleaning:
   285,476 rows are removed, leaving 233,365 complaints.
@@ -115,7 +115,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
   retain the earliest `requested_datetime`. Rows missing a key are retained, not deduplicated.
 - Result: 9,061 duplicate rows removed; 224,304 rows remain.
 
-## D06: 311 missing values (proposed)
+## D06: 311 missing values (agreed)
 
 - Replace missing or blank `status_notes` with `No note`.
 - Preserve missing values in `complaint_type`, `status`, `service_name` and `agency_responsible`;
@@ -125,7 +125,7 @@ text feature, so the NLP contributes to a finding. Four questions fit the 15-pag
 - Write pre-fill missing counts, percentages and per-column strategies to
   `results/tables/missing_values_311.csv`.
 
-## D09: Text processing and text features (proposed)
+## D09: Text processing and text features (agreed)
 
 Reviews used (counts from row_counts.csv):
 - 965,305 reviews of the Philadelphia businesses (ACQ_REVIEWS).
@@ -168,7 +168,7 @@ a term is kept only if its labels cover at least 10% of the type's complaints), 
 complaints, top 3 ZIP codes, most common status note other than No note, and median days to close
 (closed complaints only). Service Not Needed rows are left out. Counts only, no addresses.
 
-## D13: Time mismatch (proposed)
+## D13: Time mismatch (agreed)
 
 Yelp reviews run from 2005 to January 2022 and the 311 data is from 2025, so some businesses have
 closed or opened since. We treat Yelp as the long-run business environment of each area, not as a
@@ -183,12 +183,12 @@ open-only run, the report says so. Optional: a 2021 robustness check (P8).
 - Result: 965,305 reviews (13.8%), saved as `data/processed/yelp_reviews_philly.parquet`.
 - The 50,000-review sample was used for exploration only, never for results.
 
-## D18: Statistical tests (proposed)
+## D18: Statistical tests (agreed)
 
 See `docs/analysis_plan.md`, section 4. Every finding in `results/tables/findings.csv` is labelled
 `descriptive` or `statistically supported`; only findings with a test and p < 0.05 get the second label.
 
-## D21: Complaint groups (proposed)
+## D21: Complaint groups (agreed)
 
 Fixed lists in `src/config.py` (`BUSINESS_RELATED_TYPES`, `NON_BUSINESS_TYPES`, `SANITATION_TYPES`),
 so every stage uses the same definitions. Most complaint types are in neither group (for example
@@ -221,3 +221,26 @@ these sit in one mixed cluster of 5,377 businesses. We keep the D08 groups, beca
 link complaint types to business types (D11), and report this as a limitation: those four groups are
 defined by the priority rule, not by distinct label patterns. Tables:
 `results/tables/category_cluster_check.csv` and `category_cluster_summary.csv`.
+
+---
+
+## Consistency rules (agreed Mon 30 Nov; checked at code complete, S10)
+
+Every rule is applied the same way in cleaning, integration and analysis. Each has a reason.
+
+| Rule | What it says | Why |
+|---|---|---|
+| C1 | One location rule: a point is in Philadelphia if it is inside the City Limits boundary (D01, D03); ZIP code and council district come from location for both datasets (D04, D17). | Both datasets must define Philadelphia and its areas the same way, or matches and rates per area would compare different places. |
+| C2 | Every setting is defined once, in config.py (radius, projection, seed, review window, minimum reviews, review TF-IDF settings, complaint groups, category groups). | Changing a setting in one place changes it everywhere; no stage can silently use a different value. |
+| C3 | Exact complaint_type labels everywhere (trimmed, no title case). | Title case changed 11,865 labels and broke the joins to the keyword map and the D21 lists. |
+| C4 | The 8 category groups and the priority rule (D08) everywhere; Other is never matched. | One group per business means no business is counted twice; Other has no category labels to match on. |
+| C5 | The duplicate-listing map (D07) is applied wherever business_id is used (reviews in H5, matches in P3 to P5). | Otherwise reviews and matches of a removed listing would be lost or counted twice. |
+| C6 | Missing values are flagged or labelled, never invented, in both datasets (D06, D17). The one label is status_notes = 'No note' (D06). | An invented value would create patterns that are not in the data. 'No note' is a label, not a guess: it records that the agency wrote nothing. |
+| C7 | Service Not Needed requests are flagged (is_service_not_needed) and left out of every complaint analysis (D05). | They are not complaints (instructor guidance); flagging keeps the row counts traceable. |
+| C8 | Strategies A, B and C are compared on the same complaints, those with a location (has_location True); B on all complaints is reported as an extra. | A fair comparison needs the same set of complaints for each strategy. |
+| C9 | 'No related category' complaint types stay unmatched in both B and C. | Forcing them into a group would invent links between complaints and businesses. |
+| C10 | B and C use the same TF-IDF set-up for the complaint and category labels (defined once in config.py by P4) and cosine similarity (D11). The H5 review keywords keep their own settings (review text is a different, much larger corpus). | Differences between B and C then come from the strategy, not from the text set-up; one setting for two very different corpora would not fit either. |
+| C11 | Every strategy's output keeps is_open, so RQ2 to RQ4 can be re-run with open businesses only (D13). | The time mismatch affects every result that uses businesses, not just one. |
+| C12 | Sensitivity checks change one thing at a time from the main specification (radii 50, 200, 400 m; open-only; thresholds) and are labelled as checks. | Any change in a result can then be traced to that one choice. |
+| C13 | Eastern time (America/New_York) for every date, day and hour. | UTC timestamps would move late-evening complaints to the next day. |
+| C14 | No results are committed (D15); every figure follows the figure standard. | Yelp's terms and the instructor's guidance; the report shows the results. |

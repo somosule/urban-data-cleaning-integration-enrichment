@@ -64,6 +64,8 @@ NEAREST_K = 5                    # businesses stored per complaint
 SIMILARITY_THRESHOLD = None      # D11: set from the score distribution
 REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
+REVIEW_TFIDF_MIN_DF = 5          # D09: review keywords only; a word must appear in at least 5 reviews
+REVIEW_TFIDF_MAX_FEATURES = 5000 # D09: review keywords only
 # D09: a review mentions cleanliness if any lemmatized word is on this list (praise or complaint).
 # Lemma forms: rats -> rat, mice -> mouse, roaches -> roach, smells -> smell. The lemmatizer handles
 # nouns only, so other forms are listed (cleaning, cleaned, dirtier, smelled ...).
