@@ -125,9 +125,9 @@ def match_hybrid(
         complaint_position = located_positions[point_index]
         complaint_type = complaint_types[complaint_position]
         category_scores = (
-            {} if complaint_type in no_related_types
+            {} if complaint_type in no_related_types or complaint_type not in primary_groups.index
             else scores_by_type.get(complaint_type, {})
-        )
+        )   # types not in the keyword map never match (C9)
         candidates = []
         for tree_index, angular_distance in zip(candidate_indices, angular_distances):
             business_position = int(business_rows[tree_index])

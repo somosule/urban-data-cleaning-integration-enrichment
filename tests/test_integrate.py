@@ -6,6 +6,10 @@ from src import integrate_geo
 from src import config, integrate_features, integrate_hybrid
 
 
+# 'Food Complaint' is a made-up type, so the tests give it a keyword-map row (unmapped types never match)
+FOOD_MAP = pd.DataFrame({"complaint_type": ["Food Complaint"], "category_group": ["Food & Restaurants"], "priority": [1]})
+
+
 class TestIntegrate(unittest.TestCase):
     def test_build_tree(self):
         business = pd.DataFrame({
@@ -197,7 +201,7 @@ class TestIntegrate(unittest.TestCase):
         })
 
         tree = integrate_geo.build_tree(business)
-        matches = integrate_hybrid.match_hybrid(df311, business, tree, similarity)
+        matches = integrate_hybrid.match_hybrid(df311, business, tree, similarity, keyword_map=FOOD_MAP)
 
         self.assertEqual(matches["service_request_id"].tolist(), ["c1"])
         self.assertEqual(matches["business_id"].tolist(), ["farther"])
@@ -237,9 +241,42 @@ class TestIntegrate(unittest.TestCase):
             "similarity": [near_similarity, far_similarity],
         })
 
-        matches = integrate_hybrid.match_hybrid(df311, business, tree, similarity)
+        matches = integrate_hybrid.match_hybrid(df311, business, tree, similarity, keyword_map=FOOD_MAP)
 
         self.assertEqual(matches["business_id"].tolist(), ["nearer"])
+
+    def test_types_not_in_keyword_map_never_match(self):
+        keyword_map = pd.DataFrame({
+            "complaint_type": ["Sanitation Violation"],
+            "category_group": ["Food & Restaurants"],
+            "priority": [1],
+        })
+        similarity = pd.DataFrame({
+            "complaint_type": ["Sanitation Violation", "Service Not Needed"],
+            "category_group": ["Food & Restaurants", "Home & Local Services"],
+            "similarity": [0.3, 0.9],
+        })
+        df311 = pd.DataFrame({
+            "service_request_id": ["mapped", "unmapped"],
+            "complaint_type": ["Sanitation Violation", "Service Not Needed"],
+            "lat": [0.0, 0.0],
+            "lon": [0.0, 0.0],
+        })
+        business = pd.DataFrame({
+            "business_id": ["food", "home"],
+            "category_group": ["Food & Restaurants", "Home & Local Services"],
+            "lat": [0.0001, 0.0001],
+            "lon": [0.0, 0.0001],
+            "is_open": [1, 1],
+        })
+
+        b = integrate_features.match_by_features(df311, similarity, 0.2, keyword_map=keyword_map)
+        c = integrate_hybrid.match_hybrid(
+            df311, business, integrate_geo.build_tree(business), similarity, keyword_map=keyword_map,
+        )
+
+        self.assertEqual(b["service_request_id"].tolist(), ["mapped"])
+        self.assertEqual(c["service_request_id"].tolist(), ["mapped"])
 
     def test_match_hybrid_excludes_unrelated_complaint_types(self):
         business = pd.DataFrame({
