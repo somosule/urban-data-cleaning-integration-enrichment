@@ -2,6 +2,7 @@ import unittest
 import pandas as pd
 
 from src import integrate_geo
+from src import config, integrate_features
 
 
 class TestIntegrate(unittest.TestCase):
@@ -76,13 +77,98 @@ class TestIntegrate(unittest.TestCase):
         self.assertEqual(table["complaints_matched"].iloc[0], 1)
         self.assertTrue((table["complaints_matched"] <= 2).all())
 
-    @unittest.skip("TODO")
     def test_complaint_category_similarity(self):
-        pass
+        df311 = pd.DataFrame({
+            "complaint_type": [
+                "Restaurant Food Complaint", "Pothole Repair",
+                "Unknown Category Type", "Restaurant Food Complaint",
+            ],
+        })
+        business = pd.DataFrame({"categories": ["Restaurants"]})
 
-    @unittest.skip("TODO")
+        scores = integrate_features.complaint_category_similarity(df311, business)
+        groups = [group for group in config.CATEGORY_GROUPS if group != "Other"]
+
+        self.assertEqual(scores["complaint_type"].nunique(), 3)
+        self.assertEqual(set(scores["category_group"]), set(groups))
+        self.assertNotIn("Other", set(scores["category_group"]))
+        self.assertIn("jaccard_similarity", scores.columns)
+        restaurant = scores[
+            (scores["complaint_type"] == "Restaurant Food Complaint")
+            & (scores["category_group"] == "Food & Restaurants")
+        ].iloc[0]
+        self.assertGreater(restaurant["similarity"], 0)
+        self.assertGreater(restaurant["jaccard_similarity"], 0)
+        self.assertTrue(scores["similarity"].between(0, 1).all())
+        self.assertTrue(scores["jaccard_similarity"].between(0, 1).all())
+
     def test_match_by_features(self):
-        pass
+        df311 = pd.DataFrame({
+            "service_request_id": ["linked", "at-threshold", "unrelated", "no-category"],
+            "complaint_type": [
+                "Linked Type", "At Threshold Type", "Low Score Type", "No Category Type",
+            ],
+        })
+        similarity = pd.DataFrame({
+            "complaint_type": [
+                "Linked Type", "Linked Type", "At Threshold Type",
+                "Low Score Type", "No Category Type",
+            ],
+            "category_group": [
+                "Food & Restaurants", "Retail", "Retail", "Retail", "Food & Restaurants",
+            ],
+            "similarity": [0.25, 0.10, 0.20, 0.19, 0.95],
+            "jaccard_similarity": [0.2, 0.1, 0.2, 0.1, 0.9],
+        })
+        keyword_map = pd.DataFrame({
+            "complaint_type": [
+                "Linked Type", "At Threshold Type", "Low Score Type", "No Category Type",
+            ],
+            "category_group": [
+                "Food & Restaurants", "Retail", "Retail", "No related category",
+            ],
+            "priority": [1, 1, 1, 1],
+        })
+
+        matches = integrate_features.match_by_features(
+            df311, similarity, 0.2, keyword_map=keyword_map,
+        )
+
+        self.assertEqual(matches["service_request_id"].tolist(), ["linked", "at-threshold"])
+        self.assertEqual(
+            matches["category_group"].tolist(), ["Food & Restaurants", "Retail"],
+        )
+        self.assertEqual(matches["similarity"].tolist(), [0.25, 0.20])
+        self.assertEqual(matches["strategy"].tolist(), ["B", "B"])
+
+    def test_strategy_b_reports_thresholds_and_keyword_map_share(self):
+        df311 = pd.DataFrame({
+            "complaint_type": ["Sanitation Violation", "Pothole Repair"],
+        })
+        similarity = pd.DataFrame({
+            "complaint_type": ["Sanitation Violation", "Sanitation Violation", "Pothole Repair"],
+            "category_group": ["Food & Restaurants", "Retail", "Retail"],
+            "similarity": [0.3, 0.1, 0.8],
+        })
+        keyword_map = pd.DataFrame({
+            "complaint_type": config.BUSINESS_RELATED_TYPES + ["Pothole Repair"],
+            "category_group": [
+                "Food & Restaurants", "Food & Restaurants", "Food & Restaurants",
+                "Home & Local Services", "Retail", "Food & Restaurants",
+                "Food & Restaurants", "No related category",
+            ],
+            "priority": [1] * 8,
+        })
+
+        report = integrate_features._threshold_report(df311, similarity, keyword_map)
+        check = integrate_features._keyword_map_check(similarity, keyword_map)
+
+        self.assertEqual(report["threshold"].tolist(), [0.1, 0.2, 0.3])
+        self.assertEqual(report["matched_types"].tolist(), [1, 1, 1])
+        self.assertEqual(report["total_types"].tolist(), [2, 2, 2])
+        self.assertEqual(check["keyword_map_types"], 7)
+        self.assertEqual(check["keyword_map_matches"], 1)
+        self.assertAlmostEqual(check["keyword_map_match_rate"], 1 / 7)
 
     @unittest.skip("TODO")
     def test_match_hybrid(self):
