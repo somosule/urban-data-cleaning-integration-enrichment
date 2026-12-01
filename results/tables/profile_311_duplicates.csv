@@ -1,8 +1,0 @@
-check,rows
-Real complaints,233365
-Real complaints with an address,232255
-Repeated service_request_id,0
-Fully identical rows,0
-Extra rows: same type + address + day,9061
-Extra rows: same type + address + week,15907
-Status note 'Duplicate Request',35
