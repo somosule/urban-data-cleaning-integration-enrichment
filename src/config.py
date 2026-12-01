@@ -9,7 +9,7 @@ FIGURES = ROOT / "results" / "figures"
 BOUNDARIES = DATA_RAW / "boundaries"
 
 # ---- Raw data (never modified) ----
-RAW_311 = DATA_RAW / "311_requests_2025.csv.gz"          # committed snapshot
+RAW_311 = DATA_RAW / "311_requests_2025.csv.gz"          # downloaded by each person (README); not committed
 YELP_BUSINESS = DATA_RAW / "yelp" / "yelp_academic_dataset_business.json"  # local only
 YELP_REVIEW = DATA_RAW / "yelp" / "yelp_academic_dataset_review.json"      # local only
 CITY_LIMITS = BOUNDARIES / "city_limits.geojson"

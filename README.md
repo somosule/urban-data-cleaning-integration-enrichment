@@ -22,7 +22,7 @@ src/
 tests/                 one test file per module (unittest)
 docs/                  data_contract.md, decisions.md, profile_findings.md, keyword map
 notebooks/             data profile notebook
-data/raw/              original data, never modified (only the 311 snapshot and boundaries are committed)
+data/raw/              original data, never modified (downloaded by each person; not committed)
 data/processed/        everything the pipeline produces (not committed)
 results/tables/        result tables (made locally by the pipeline; not committed)
 results/figures/       figures (made locally by the pipeline; not committed)
@@ -47,9 +47,11 @@ Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on y
 
 | Dataset | How to get it | Where it goes |
 |---|---|---|
-| Philadelphia 311 Requests for 2025 | **Included in the repo** as a compressed snapshot (public city data), downloaded 25 Nov 2026 from OpenDataPhilly | `data/raw/311_requests_2025.csv.gz` |
-| Boundary files (City Limits, ZIP codes, council districts, neighborhoods) | **Included in the repo** (public city data, OpenDataPhilly) | `data/raw/boundaries/` |
+| Philadelphia 311 Requests for 2025 | **Each person downloads it** (public city data). On https://opendataphilly.org/datasets/311-service-and-information-requests/ download **311 Requests for 2025 (CSV)**, save it as `data/raw/311_requests_2025.csv`, then run `gzip -n data/raw/311_requests_2025.csv`. We downloaded it on 25 Nov 2026. | `data/raw/311_requests_2025.csv.gz` |
+| Boundary files (City Limits, ZIP codes, council districts, neighborhoods) | **Each person downloads them** (public city data, GeoJSON) from OpenDataPhilly: City Limits (https://opendataphilly.org/datasets/city-limits/), ZIP Codes, polygon (https://opendataphilly.org/datasets/zip-codes/), City Council Districts 2024 (https://opendataphilly.org/datasets/city-council-districts/) and Philadelphia Neighborhoods (https://opendataphilly.org/datasets/philadelphia-neighborhoods). Save them with the names in the next column. | `data/raw/boundaries/`: `.gitkeep`, `city_limits.geojson`, `council_districts.geojson`, `neighborhoods.geojson`, `zip_codes.geojson` |
 | Yelp Open Dataset (business and review files) | **Each person downloads it** from https://www.yelp.com/dataset (clicking download accepts Yelp's Dataset Terms of Use; snapshot dated 19 Jan 2022). Unzip and keep only the two files below; delete user, tip and checkin. | `data/raw/yelp/yelp_academic_dataset_business.json` and `data/raw/yelp/yelp_academic_dataset_review.json` |
+
+No data is committed: Dr Khan confirmed by email on Mon 30 Nov 2026 that results stay off GitHub, and suggested removing the public 311 and boundary data as well, since they are available elsewhere.
 
 **Yelp data is never committed, uploaded or shared** (Yelp's licence is non-transferable and forbids distributing the data). `.gitignore` blocks it; before every commit run `git status` and check no `.json` or `.parquet` file appears.
 
@@ -60,12 +62,16 @@ Run `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) and com
 | File | SHA-256 | Rows |
 |---|---|---|
 | `data/raw/311_requests_2025.csv.gz` | `9e1881bf1961fc22d9544f094541e330201f65460252824e8a6049d913063ef8` | 518,841 (20 columns) |
+| `data/raw/boundaries/city_limits.geojson` | `110f636fd68efa6845b1fa4590b9672ce0f6a64887c3bba379a5e57d91189f3f` | boundary file |
+| `data/raw/boundaries/council_districts.geojson` | `6619647a97beb02214b18f02635ec8d3d679a8ae0c0987c552b009e31024c78f` | boundary file |
+| `data/raw/boundaries/neighborhoods.geojson` | `69c189df692a95d21385e13515c514bebd9e2d3c32ef8a265159d3be7f3f6bab` | boundary file |
+| `data/raw/boundaries/zip_codes.geojson` | `b19b80eb956679e13d00ef75324282239b25527852107a8cd57b497d21e188f8` | boundary file |
 | `data/raw/yelp/yelp_academic_dataset_business.json` | `392280627d83ecdcbff8006bba5db289f8436ef147d5a103b1ace5b54186727f` | 150,346 (14,565 inside the City Limits) |
 | `data/raw/yelp/yelp_academic_dataset_review.json` | `a4edc050d14eec25373a75e7ee211d42f49f14f47230837d8c7849eb9c5f2f96` | 6,990,280 (965,305 for Philadelphia businesses) |
 
 After `python -m src.acquire`, check the Philadelphia review file has **965,305** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
 
-The 311 data and the Yelp Open Dataset can be updated after the dates above, so a later download may give slightly different numbers. The checksums above identify the exact versions we used; the 311 snapshot in the repo reproduces exactly.
+The 311 data and the Yelp Open Dataset can be updated after the dates above, so a later download may give slightly different numbers. The checksums above identify the exact versions we used.
 
 ## Running the pipeline
 
@@ -78,7 +84,7 @@ Runtime and peak memory for each stage are written to `results/tables/runtime_lo
 
 ## Outputs
 
-Results are **not committed** to GitHub. Results are not committed on the instructor's guidance given in class on Mon 30 Nov 2026 (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
+Results are **not committed** to GitHub. Results are not committed on the instructor's guidance given in class on Mon 30 Nov 2026 and confirmed by email the same day (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
 (CSV) and every figure to `results/figures/` (PNG) on your own machine; the report shows them. No Yelp
 rows, names, addresses or review text appear in any output.
 
