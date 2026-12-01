@@ -46,6 +46,7 @@ ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # made locally,
 CATEGORY_KEYWORDS = TABLES / "category_keywords.csv"             # made locally, not committed (D15)
 COMPLAINT_SUMMARIES = TABLES / "complaint_summaries.csv"         # made locally, not committed (D15)
 STRATEGY_A_RADIUS = TABLES / "strategy_a_radius.csv"             # made locally, not committed (D15)
+STRATEGY_B_REPORT = TABLES / "strategy_b_report.csv"             # threshold and keyword-map checks
 STRATEGY_COMPARISON = TABLES / "strategy_comparison.csv"         # made locally, not committed (D15)
 
 # ---- The brief's expected 311 columns (D02) ----

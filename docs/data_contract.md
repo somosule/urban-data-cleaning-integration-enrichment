@@ -45,6 +45,7 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `BUSINESS_TEXT` | text_features (H5) | `business_id, n_reviews, cleanliness_rate` |
 | `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, rank, similarity (empty), strategy='A', n_within_radius, is_open`; up to 5 nearest businesses per located complaint |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
+| `strategy_b_report.csv` | integrate_features (P4) | match rate by complaint type at thresholds 0.1, 0.2 and 0.3; at 0.2, share of the seven linked types matching their keyword-map group |
 | `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
 | `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | no longer made: no sample is committed (D15) |
 | `COMPLAINT_NEAREST` | analysis (H6) | `service_request_id, complaint_type, zipcode, district, month, nearest_business_id, nearest_distance_m, nearest_category_group, nearest_is_open, n_within_100m, n_within_200m, top_c_business_id, top_c_category_group` (not committed) |
@@ -53,7 +54,9 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `ZIP_CLUSTERS` | analysis (H6) | `zipcode, cluster, cluster_name` plus the complaint-type shares (made locally, not committed: D15) |
 | `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
 
-`complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group scores between 0 and 1.
+`complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group cosine scores
+between 0 and 1, with Jaccard similarity as a check column. Group documents use the Yelp category labels
+in `src.clean_yelp.GROUP_LABELS`; `Other` is excluded. Strategy B's TF-IDF uses `LABEL_TFIDF_*` settings.
 
 ## Complaint groups (D21)
 
