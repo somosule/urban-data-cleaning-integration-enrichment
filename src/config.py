@@ -117,3 +117,37 @@ NON_BUSINESS_TYPES = [
 SANITATION_TYPES = [
     "Sanitation Violation", "Dumpster Violation", "Illegal Dumping", "Short Dumping",
 ]
+
+
+# ---- H6 analysis settings (D18, D22b, figure standard; agreed Tue 1 Dec) ----
+STUDY_YEAR = 2025                # every RQ uses complaints whose Eastern-time date is in 2025 (C13)
+TOP_TYPES_MONTHLY = 5            # RQ1: monthly counts for the top 5 complaint types
+TOP_TYPES_MAPS = 4               # RQ1: small multiple maps for the top 4 complaint types
+CLUSTER_TOP_TYPES = 8            # D22b: ZIP complaint mix = top 8 types plus Other types
+RQ3_TOP_TYPES = 10               # RQ3: top 10 complaint types plus Other types (residual heat map)
+RQ4_BINS = 10                    # RQ4 figure: restaurants binned into tenths by cleanliness_rate
+BOOTSTRAP_RESAMPLES = 1000       # RQ2: bootstrap of the slope difference (RANDOM_SEED)
+HEXBIN_SIZE_M = 300              # RQ1: hexagons about 300 m across
+FIGURE_SOURCE = "Source: Philadelphia 311 Service Requests 2025 (OpenDataPhilly); Yelp Open Dataset (2022 snapshot)"
+
+# ---- H6 outputs (made locally, not committed: D15) ----
+CONCENTRATION = TABLES / "rq1_concentration.csv"
+MONTHLY_COUNTS = TABLES / "rq1_monthly_counts.csv"
+ZIP_CLUSTER_SCORES = TABLES / "rq1_zip_cluster_silhouette.csv"
+RQ2_TESTS = TABLES / "rq2_density_tests.csv"
+RQ3_CROSSTAB = TABLES / "rq3_crosstab.csv"
+RQ3_RESIDUALS = TABLES / "rq3_residuals.csv"
+RQ3_TESTS = TABLES / "rq3_tests.csv"
+RQ4_TESTS = TABLES / "rq4_tests.csv"
+FIGURE_FILES = {
+    "rq1_zip": "rq1_zip_complaints_per_km2.png",
+    "rq1_district": "rq1_district_complaints_per_km2.png",
+    "rq1_top_types": "rq1_top_types_by_zip.png",
+    "rq1_monthly": "rq1_monthly_counts.png",
+    "rq1_hexbin": "rq1_hexbin_heat_map.png",
+    "rq1_clusters": "rq1_zip_clusters.png",
+    "rq2_density": "rq2_density_vs_complaints.png",
+    "rq3_residuals": "rq3_residual_heat_map.png",
+    "rq3_categories": "rq3_nearest_category.png",
+    "rq4": "rq4_cleanliness_vs_sanitation.png",
+}

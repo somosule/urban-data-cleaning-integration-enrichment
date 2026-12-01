@@ -272,6 +272,9 @@ Settings are in src/config.py (C2); match counts come from the official run.
   around each restaurant: sanitation complaints within 100 m (and 200 m for the check), using the same haversine
   BallTree as Strategy A. Counting from MATCH_A (each complaint's 5 nearest businesses) would undercount in
   busy areas, where a restaurant can be within 100 m of a complaint without being one of its 5 nearest.
+- **Study period.** Calendar 2025 in Eastern time (config.STUDY_YEAR). The city's file follows UTC days, so it
+  includes 36 complaints from the evening of 31 Dec 2024, which are excluded from every research question, and it
+  ends at 7 p.m. on 31 Dec 2025.
 
 ---
 
