@@ -4,6 +4,7 @@ Stages run in order: acquire, clean, text, integrate, analyze.
 """
 import argparse
 
+from src import config
 from src import (acquire, analysis, clean_311, clean_yelp, integrate_features,
                  integrate_geo, integrate_hybrid, text_features)
 
@@ -20,6 +21,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=STAGES)
     args = parser.parse_args()
+    if not args.stage:   # a full run starts fresh logs, so they hold this run only
+        for name in ("row_counts.csv", "runtime_log.csv"):
+            (config.TABLES / name).unlink(missing_ok=True)
     for name in [args.stage] if args.stage else STAGES:
         for step in STAGES[name]:
             step()
