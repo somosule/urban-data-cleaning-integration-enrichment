@@ -16,6 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from src import config
 from src.clean_yelp import GROUP_LABELS
+from src.text_features import preprocess_text
 from src.utils import log_shape, stage_timer
 
 
@@ -36,7 +37,7 @@ def _category_groups():
 
 
 def _tokens(text):
-    return set(TOKEN_PATTERN.findall(str(text).lower()))
+    return set(preprocess_text(text))
 
 
 def _keyword_map_frame(keyword_map=None):
@@ -57,37 +58,33 @@ def _primary_keyword_groups(keyword_map):
     return data.drop_duplicates("complaint_type").set_index("complaint_type")["category_group"]
 
 
-def build_texts(keyword_map, business=None, keywords=None):
-    """Build label-only complaint and Yelp category-group documents.
+def build_texts(keyword_map, complaint_types):
+    """Complaint and category-group documents for Strategy B (D11).
 
-    The first argument supplies complaint-type labels (a Series, iterable, or a
-    dataframe with a ``complaint_type`` column). The additional parameters are
-    retained for compatibility with the original stage interface; Strategy B now
-    deliberately uses the complaint labels alone.
-    Yelp labels are sorted so document construction and tied scores are reproducible.
-    The ``Other`` group is intentionally omitted: it has no category-label description.
+    Complaint text = the complaint_type label plus its keyword-map keywords.
+    Group text = the group's Yelp category labels plus the keywords of the map rows linked to it.
+    311 and Yelp labels share almost no words, so the keyword map is the bridge between them.
+    'Other' is omitted: it has no category labels.
     """
-    if isinstance(keyword_map, pd.DataFrame):
-        if "complaint_type" not in keyword_map.columns:
-            raise KeyError("build_texts needs a complaint_type column")
-        complaint_types = keyword_map["complaint_type"]
-    else:
-        complaint_types = keyword_map
-    complaint_labels = list(pd.unique(pd.Series(complaint_types).dropna().astype(str)))
-    complaint_texts = {label: label for label in complaint_labels}
+    km = _keyword_map_frame(keyword_map)
+    type_keywords = km.groupby("complaint_type")["keywords"].apply(" ".join)
+    labels = list(pd.unique(pd.Series(complaint_types).dropna().astype(str)))
+    complaint_texts = {t: f"{t} {type_keywords.get(t, '')}".strip() for t in labels}
+    linked = km[km["category_group"] != "No related category"]
+    group_keywords = linked.groupby("category_group")["keywords"].apply(" ".join)
     category_texts = {
-        group: " ".join(sorted(GROUP_LABELS[group]))
-        for group in _category_groups()
+        g: (" ".join(sorted(GROUP_LABELS[g])) + " " + group_keywords.get(g, "")).strip()
+        for g in _category_groups()
     }
     return complaint_texts, category_texts
 
 
-def complaint_category_similarity(df311, business):
+def complaint_category_similarity(df311, business, keyword_map=None):
     """Return every complaint-type/category-group cosine and Jaccard score."""
     if "complaint_type" not in df311.columns:
         raise KeyError("complaint_category_similarity needs complaint_type")
 
-    complaint_texts, category_texts = build_texts(df311, business)
+    complaint_texts, category_texts = build_texts(keyword_map, df311["complaint_type"])
     complaint_labels = list(complaint_texts)
     groups = list(category_texts)
     if not complaint_labels or not groups:
@@ -96,6 +93,7 @@ def complaint_category_similarity(df311, business):
     documents = [complaint_texts[label] for label in complaint_labels]
     documents.extend(category_texts[group] for group in groups)
     vectorizer = TfidfVectorizer(
+        tokenizer=preprocess_text, lowercase=False, token_pattern=None,   # same text processing as H5 (D09)
         ngram_range=config.LABEL_TFIDF_NGRAM_RANGE,
         min_df=config.LABEL_TFIDF_MIN_DF,
     )
@@ -223,7 +221,7 @@ def run():
         business = pd.read_pickle(config.CLEAN_BUSINESS)
         keyword_map = _keyword_map_frame()
 
-        similarity = complaint_category_similarity(df311, business)
+        similarity = complaint_category_similarity(df311, business, keyword_map)
         matches = match_by_features(
             df311, similarity, config.SIMILARITY_THRESHOLD, keyword_map=keyword_map,
         )
