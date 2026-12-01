@@ -93,7 +93,7 @@ Build these once; every chart and test is a filter on one of them.
 | `businesses_per_km2`, `businesses_open_per_km2` | density |
 | `n_<category_group>` | businesses in each category group |
 
-This table is safe to commit: it holds counts per area only.
+It holds counts per area only; like every result it is made locally and not committed (D15).
 
 **Nearest-business table** (`data/processed/complaint_nearest.pkl`, one row per complaint with a location; not committed):
 

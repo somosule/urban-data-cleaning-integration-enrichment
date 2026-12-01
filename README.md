@@ -78,7 +78,7 @@ Runtime and peak memory for each stage are written to `results/tables/runtime_lo
 
 ## Outputs
 
-Results are **not committed** to GitHub. Running the pipeline writes every table to `results/tables/`
+Results are **not committed** to GitHub. Results are not committed on the instructor's guidance given in class on Mon 30 Nov 2026 (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
 (CSV) and every figure to `results/figures/` (PNG) on your own machine; the report shows them. No Yelp
 rows, names, addresses or review text appear in any output.
 
