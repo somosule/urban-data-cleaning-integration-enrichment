@@ -19,3 +19,9 @@ __pycache__/
 .DS_Store
 .vscode/
 *.pkl
+
+# ---- Results: made locally by the pipeline, never committed (instructor, Mon 30 Nov) ----
+results/tables/*
+results/figures/*
+!results/tables/.gitkeep
+!results/figures/.gitkeep

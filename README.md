@@ -24,8 +24,8 @@ docs/                  data_contract.md, decisions.md, profile_findings.md, keyw
 notebooks/             data profile notebook
 data/raw/              original data, never modified (only the 311 snapshot and boundaries are committed)
 data/processed/        everything the pipeline produces (not committed)
-results/tables/        result tables (committed)
-results/figures/       figures (committed)
+results/tables/        result tables (made locally by the pipeline; not committed)
+results/figures/       figures (made locally by the pipeline; not committed)
 reports/               report drafts
 ```
 
@@ -65,6 +65,8 @@ Run `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) and com
 
 After `python -m src.acquire`, check the Philadelphia review file has **965,305** reviews. (Its checksum can differ between library versions, so compare the row count, not the checksum.)
 
+The 311 data and the Yelp Open Dataset can be updated after the dates above, so a later download may give slightly different numbers. The checksums above identify the exact versions we used; the 311 snapshot in the repo reproduces exactly.
+
 ## Running the pipeline
 
 ```bash
@@ -76,7 +78,16 @@ Runtime and peak memory for each stage are written to `results/tables/runtime_lo
 
 ## Outputs
 
-*(Completed before submission: one line per file in `results/`, and a data dictionary for `integrated_sample.csv`.)*
+Results are **not committed** to GitHub. Running the pipeline writes every table to `results/tables/`
+(CSV) and every figure to `results/figures/` (PNG) on your own machine; the report shows them. No Yelp
+rows, names, addresses or review text appear in any output.
+
+How to reproduce each table and figure in the report (completed after the official run on Wed 2 Dec):
+
+| Report item | File | Made by |
+|---|---|---|
+| Table 1: ... | `results/tables/....csv` | `python run_pipeline.py --stage ...` |
+| Figure 1: ... | `results/figures/....png` | `python run_pipeline.py --stage ...` |
 
 ## How we work
 

@@ -1,6 +1,0 @@
-check,rows
-Missing ZIP,2130
-5 digits,231235
-Other format (e.g. ZIP+4),0
-5 digits but not 191xx,4
-ZIP with no area in the ZIP boundary file,13
