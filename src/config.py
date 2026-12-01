@@ -43,6 +43,8 @@ COMPLAINT_NEAREST = DATA_PROCESSED / "complaint_nearest.pkl" # not committed
 FINDINGS = TABLES / "findings.csv"
 CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # made locally, not committed (D15)
 ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # made locally, not committed (D15)
+CATEGORY_KEYWORDS = TABLES / "category_keywords.csv"             # made locally, not committed (D15)
+COMPLAINT_SUMMARIES = TABLES / "complaint_summaries.csv"         # made locally, not committed (D15)
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [
@@ -62,6 +64,15 @@ NEAREST_K = 5                    # businesses stored per complaint
 SIMILARITY_THRESHOLD = None      # D11: set from the score distribution
 REVIEW_START_YEAR = 2018         # D13
 MIN_REVIEWS_FOR_FEATURES = 10    # D09
+# D09: a review mentions cleanliness if any lemmatized word is on this list (praise or complaint).
+# Lemma forms: rats -> rat, mice -> mouse, roaches -> roach, smells -> smell. The lemmatizer handles
+# nouns only, so other forms are listed (cleaning, cleaned, dirtier, smelled ...).
+CLEANLINESS_WORDS = [
+    "clean", "cleaner", "cleanest", "cleaned", "cleaning", "cleanly", "cleanliness", "unclean",
+    "dirty", "dirtier", "dirtiest", "filthy", "filth", "gross", "trash", "garbage", "litter",
+    "smell", "smelled", "smelly", "stink", "stinky", "rat", "mouse", "roach", "cockroach", "bug",
+    "sanitary", "unsanitary", "hygiene", "hygienic", "unhygienic",
+]
 RANDOM_SEED = 42
 SAMPLE_ROWS = 1000               # D15
 
