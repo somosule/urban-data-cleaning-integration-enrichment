@@ -82,13 +82,41 @@ python run_pipeline.py --stage clean   # one stage: acquire, clean, text, integr
 
 Runtime and peak memory for each stage are written to `results/tables/runtime_log.csv`; row and column counts after every step to `results/tables/row_counts.csv`.
 
+### Reproducing the official run
+
+The report's numbers come from one full run of the code tagged `code-complete` (decision D15). To reproduce it:
+
+```bash
+git checkout code-complete
+python -m unittest discover tests        # all tests pass
+python run_pipeline.py                   # all stages; starts fresh row and runtime logs
+```
+
+Then compare `results/tables/row_counts.csv` with these counts:
+
+| Step | Expected |
+|---|---|
+| 311 requests, raw | 518,841 |
+| 311 after Information Requests are removed | 233,365 |
+| 311 after duplicates are removed (cleaned) | 224,304 |
+| 311 complaints without a valid location | about 1,298 |
+| Yelp businesses inside the City Limits | 14,565 |
+| Yelp businesses after duplicate listings are removed | 14,543 |
+| Reviews of Philadelphia businesses | 965,305 |
+| Reviews from 2018 onwards (after exact repeats are removed) | 308,990 |
+| Businesses with a cleanliness rate (10 or more reviews) | 5,503 |
+| Complaints matched by Strategies A, B and C | filled in on Thu 3 Dec, after the official run |
+
+If a bug is found after the official run, it is fixed in a reviewed pull request, the whole pipeline is re-run and the
+commit is tagged `code-complete-2`; the report states which run its numbers come from (D15).
+
 ## Outputs
 
 Results are **not committed** to GitHub. Results are not committed on the instructor's guidance given in class on Mon 30 Nov 2026 and confirmed by email the same day (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
 (CSV) and every figure to `results/figures/` (PNG) on your own machine; the report shows them. No Yelp
 rows, names, addresses or review text appear in any output.
 
-How to reproduce each table and figure in the report (completed after the official run on Wed 2 Dec):
+How to reproduce each table and figure in the report (filled in on Thu 3 Dec, after the official run):
 
 | Report item | File | Made by |
 |---|---|---|

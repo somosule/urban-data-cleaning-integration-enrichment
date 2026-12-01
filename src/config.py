@@ -90,6 +90,7 @@ CONCENTRATION_TOP_SHARE = 0.10   # RQ1: share of complaints in the top 10% of ZI
 NEAREST_RADIUS_M = MATCH_RADIUS_M   # RQ3: beyond this, "No business within 100 m" (same radius, C2)
 NO_NEARBY_BUSINESS = "No business within 100 m"
 MIN_AREA_KM2 = 1.0               # RQ2 sensitivity: drop ZIPs smaller than this
+RATE_LOG_OFFSET = 1              # RQ2: log(1 + rate), so ZIPs with a zero stay in (D18)
 PROJECTED_CRS = "EPSG:32618"     # metres, for areas in km2
 RESTAURANT_GROUP = "Food & Restaurants"  # RQ4
 # Category groups in priority order (D08); the first match wins. Set in data_contract.md.
