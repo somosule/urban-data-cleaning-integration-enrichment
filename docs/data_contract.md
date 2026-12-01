@@ -46,11 +46,11 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, similarity (empty), strategy='A'`; plus a per-complaint count within the radius |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
 | `MATCH_C` | integrate_hybrid (P5) | same columns as `MATCH_A`, `strategy='C'` |
-| `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | 1,000 rows (seed 42); no business names, addresses or review text |
+| `INTEGRATED_SAMPLE` | integrate_hybrid (P5) | no longer made: no sample is committed (D15) |
 | `COMPLAINT_NEAREST` | analysis (H6) | `service_request_id, complaint_type, zipcode, district, month, nearest_business_id, nearest_distance_m, nearest_category_group, nearest_is_open, n_within_100m, n_within_200m, top_c_business_id, top_c_category_group` (not committed) |
-| `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (committed: counts only) |
-| `CATEGORY_CLUSTER_CHECK` | clean_yelp (S7) | crosstab of k-means cluster by `category_group` (counts only; committed) |
-| `ZIP_CLUSTERS` | analysis (H6) | `zipcode, cluster, cluster_name` plus the complaint-type shares (committed) |
+| `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (made locally, not committed: D15) |
+| `CATEGORY_CLUSTER_CHECK` | clean_yelp (S7) | crosstab of k-means cluster by `category_group` (counts only; made locally, not committed: D15) |
+| `ZIP_CLUSTERS` | analysis (H6) | `zipcode, cluster, cluster_name` plus the complaint-type shares (made locally, not committed: D15) |
 | `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
 
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group scores between 0 and 1.

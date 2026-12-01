@@ -34,15 +34,15 @@ MATCH_A = DATA_PROCESSED / "matches_a_geo.pkl"
 MATCH_B = DATA_PROCESSED / "matches_b_features.pkl"
 MATCH_C = DATA_PROCESSED / "matches_c_hybrid.pkl"
 INTEGRATED = DATA_PROCESSED / "integrated_dataset.pkl"   # full file, not committed
-INTEGRATED_SAMPLE = TABLES / "integrated_sample.csv"     # 1,000 rows, committed
+INTEGRATED_SAMPLE = TABLES / "integrated_sample.csv"     # no longer made: no sample is committed (D15)
 INTEGRATED_SUMMARY = TABLES / "integrated_summary.csv"
 KEYWORD_MAP = ROOT / "docs" / "strategy_b_keyword_map.csv"
-AREA_SUMMARY_ZIP = TABLES / "area_summary_zip.csv"           # committed (counts per area only)
-AREA_SUMMARY_DISTRICT = TABLES / "area_summary_district.csv" # committed
+AREA_SUMMARY_ZIP = TABLES / "area_summary_zip.csv"           # made locally, not committed (D15)
+AREA_SUMMARY_DISTRICT = TABLES / "area_summary_district.csv" # made locally, not committed (D15)
 COMPLAINT_NEAREST = DATA_PROCESSED / "complaint_nearest.pkl" # not committed
 FINDINGS = TABLES / "findings.csv"
-CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # committed (counts only)
-ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # committed
+CATEGORY_CLUSTER_CHECK = TABLES / "category_cluster_check.csv"  # made locally, not committed (D15)
+ZIP_CLUSTERS = TABLES / "zip_clusters.csv"                       # made locally, not committed (D15)
 
 # ---- The brief's expected 311 columns (D02) ----
 EXPECTED_311_COLUMNS = [

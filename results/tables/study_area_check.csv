@@ -1,9 +1,0 @@
-rule,businesses
-All businesses in the Yelp file,150346
-"Address rule: city Philadelphia, state PA, ZIP 191xx",14504
-Boundary rule: point inside City Limits (used),14565
-Kept by both rules,14434
-Inside the city but missed by the address rule,131
-Address says Philadelphia but point outside the city,70
-Address says Philadelphia but no coordinates,0
-"No coordinates at all (cannot be placed, dropped)",0

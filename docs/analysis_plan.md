@@ -93,7 +93,7 @@ Build these once; every chart and test is a filter on one of them.
 | `businesses_per_km2`, `businesses_open_per_km2` | density |
 | `n_<category_group>` | businesses in each category group |
 
-This table is safe to commit: it holds counts per area only.
+It holds counts per area only; like every result it is made locally and not committed (D15).
 
 **Nearest-business table** (`data/processed/complaint_nearest.pkl`, one row per complaint with a location; not committed):
 
@@ -130,7 +130,7 @@ statistically different.
 
 **Charts.** Choropleth of complaints per km² by ZIP (main figure); district map (appendix);
 small multiples for the top 4 types; line chart of monthly counts; ZIP cluster map.
-Optional: hexbin heatmap of complaint points.
+Hexbin heat map of located complaints (about 300 m hexagons, colour = complaints per hexagon, City Limits outline; 311 data only), to show hotspots finer than ZIP codes.
 
 **Caveat.** Hotspots partly reflect where people live and travel, and who reports problems.
 311 measures reported problems, not all problems.
@@ -202,7 +202,7 @@ business at all?
 **Test and threshold (D18).** Chi-square p < 0.05 and Cramér's V reported; residual cells beyond ±2
 named in the text.
 
-**Charts.** Heatmap of standardized residuals (complaint type by category group); stacked bar of
+**Charts.** Heatmap of standardized residuals for the top 10 complaint types by category group (more rows would not read clearly); stacked bar of
 complaint mix per category group.
 
 **Caveats.** "Nearest" is not "caused by"; a dumping complaint next to a restaurant may come from
