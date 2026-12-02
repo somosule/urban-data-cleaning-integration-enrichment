@@ -54,16 +54,22 @@ class TestCleanYelp(unittest.TestCase):
         zips = gpd.GeoDataFrame({"CODE": ["19001", "19002"]},
                                 geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1)], crs="EPSG:4326")
         districts = gpd.GeoDataFrame({"DISTRICT": ["5"]}, geometry=[box(0, 0, 2, 1)], crs="EPSG:4326")
+        hoods = gpd.GeoDataFrame({"LISTNAME": ["Hood A"]}, geometry=[box(0, 0, 1, 1)], crs="EPSG:4326")
         zip_path, district_path = self.dir / "z.geojson", self.dir / "d.geojson"
+        hood_path = self.dir / "n.geojson"
         zips.to_file(zip_path, driver="GeoJSON")
         districts.to_file(district_path, driver="GeoJSON")
+        hoods.to_file(hood_path, driver="GeoJSON")
         df = pd.DataFrame({"business_id": ["a", "b", "c"], "lat": [0.5, 0.5, 5.0], "lon": [0.5, 1.5, 5.0],
                            "zipcode_typed": ["19001", "19099", "19001"]})
-        out = clean_yelp.add_zip_district(df, zip_path=zip_path, district_path=district_path)
+        out = clean_yelp.add_zip_district(df, zip_path=zip_path, district_path=district_path,
+                                          neighborhood_path=hood_path)
         self.assertEqual(out.loc[0, "zipcode"], "19001")
         self.assertEqual(out.loc[1, "zipcode"], "19002")   # location wins over the typed ZIP
         self.assertTrue(pd.isna(out.loc[2, "zipcode"]))    # in no polygon: missing, not guessed
         self.assertEqual(out.loc[0, "district"], "5")
+        self.assertEqual(out.loc[0, "neighborhood"], "Hood A")   # LISTNAME renamed (D16)
+        self.assertTrue(pd.isna(out.loc[1, "neighborhood"]))     # in no neighbourhood: missing (C6)
 
     def test_deduplicate_businesses(self):
         df = pd.DataFrame({

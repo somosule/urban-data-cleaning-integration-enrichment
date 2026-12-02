@@ -10,7 +10,8 @@ from src import analysis, config
 
 OUTPUTS = ["TABLES", "FIGURES", "AREA_SUMMARY_ZIP", "AREA_SUMMARY_DISTRICT", "FINDINGS", "ZIP_CLUSTERS",
            "CONCENTRATION", "MONTHLY_COUNTS", "ZIP_CLUSTER_SCORES", "RQ2_TESTS", "RQ3_CROSSTAB",
-           "RQ3_RESIDUALS", "RQ3_TESTS", "RQ4_TESTS", "COMPLAINT_NEAREST"]
+           "RQ3_RESIDUALS", "RQ3_TESTS", "RQ4_TESTS", "COMPLAINT_NEAREST", "RQ3_STRATEGY_C",
+           "AREA_SUMMARY_NEIGHBORHOOD"]
 
 
 def made_up_complaints(n=600, seed=0):
@@ -155,6 +156,41 @@ class TestAnalysis(unittest.TestCase):
         self.assertEqual(len(out), 6)
         self.assertTrue(out["cluster"].between(1, 6).all())
         self.assertIn("RQ1", findings[0]["rq"])
+
+    def test_cluster_names_use_real_types_only(self):
+        df = analysis.analysis_complaints(made_up_complaints(n=1200))
+        with patch.object(config, "CLUSTER_TOP_TYPES", 3):           # so 'Other types' exists
+            analysis.zip_clusters(df, {"zipcode": zip_areas()})
+        names = pd.read_csv(config.ZIP_CLUSTERS)["cluster_name"]
+        self.assertFalse(names.str.contains(analysis.OTHER_TYPES).any())
+
+    def test_strategy_c_patterns(self):
+        nearest = pd.DataFrame({
+            "complaint_type": ["Illegal Dumping", "Illegal Dumping", "Vendor Complaint", "Pothole Repair"],
+            "nearest_category_group": ["Retail", "Food & Restaurants", "Food & Restaurants", "Retail"],
+            "top_c_category_group": ["Retail", "Retail", "Food & Restaurants", pd.NA]})
+
+        findings = analysis.strategy_c_patterns(nearest)
+
+        self.assertEqual(len(findings), 1)
+        self.assertIsNone(findings[0]["p_value"])                    # descriptive only, no test (D20)
+        self.assertAlmostEqual(findings[0]["statistic"], 0.667, places=3)   # 2 of 3 C matches agree with A
+        table = pd.read_csv(config.RQ3_STRATEGY_C)
+        self.assertEqual(int(table.drop(columns="complaint_type").to_numpy().sum()), 3)  # unmatched left out
+
+    def test_neighbourhood_hotspots(self):
+        df = pd.DataFrame({"neighborhood": ["A", "A", "B"],
+                           "complaint_type": ["Illegal Dumping", "Pothole Repair", "Graffiti Removal"]})
+        business = pd.DataFrame({"neighborhood": ["A", "C"], "is_open": [1, 1],
+                                 "category_group": ["Retail", "Retail"]})
+        areas = pd.DataFrame({"neighborhood": ["A", "B", "C"], "area_km2": [2.0, 0.5, 1.0]})
+
+        findings = analysis.neighbourhood_hotspots(df, business, areas)
+
+        table = pd.read_csv(config.AREA_SUMMARY_NEIGHBORHOOD).set_index("neighborhood")
+        self.assertEqual(table.loc["C", "complaints"], 0)              # zero, not missing
+        self.assertIsNone(findings[0]["p_value"])
+        self.assertNotIn("B (", findings[0]["finding"])              # under MIN_AREA_KM2: not ranked
 
     def test_density_vs_complaints(self):
         df = analysis.analysis_complaints(made_up_complaints())

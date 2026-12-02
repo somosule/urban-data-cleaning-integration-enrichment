@@ -12,6 +12,9 @@ Public functions (see docs/data_contract.md):
     nearest_business(df311, matches, business, radius_m) RQ3: each complaint's nearest business (Strategy A)
     category_patterns(df311, matches, business) RQ3: complaint mix by nearest category; chi-square
     cleanliness_vs_sanitation(df311, business, business_text, radius_m) RQ4: Spearman around restaurants
+    strategy_c_patterns(nearest)     RQ3, Strategy C version: descriptive table, no test (D20)
+    load_neighbourhoods()            neighbourhood polygons with area_km2 (S23)
+    neighbourhood_hotspots(df311, business, areas) RQ1 by neighbourhood, descriptive (S23)
     write_findings(findings)         findings.csv with descriptive or statistical labels
     run()                            run every analysis, main and checks (SENSITIVITY_RADIUS_M, open-only)
 
@@ -98,7 +101,7 @@ def area_summary(df311, business, areas):
     areas is a table with the area key (zipcode or district) and area_km2. business may be None,
     for the complaint columns only. Areas with no complaints or businesses get 0, not missing.
     """
-    level = "zipcode" if "zipcode" in areas.columns else "district"
+    level = next(c for c in ("zipcode", "district", "neighborhood") if c in areas.columns)
     out = pd.DataFrame(areas).drop(columns="geometry", errors="ignore").copy()
     out[level] = _key(out[level])
     data = df311[df311[level].notna()]
@@ -226,7 +229,7 @@ def zip_clusters(df311, areas):
     out.insert(0, "cluster", model.labels_ + 1)
     names = {}
     for c in range(best_k):
-        lift = shares[model.labels_ == c].mean() - city
+        lift = (shares[model.labels_ == c].mean() - city).drop(OTHER_TYPES)   # name by real types only
         names[c + 1] = " and ".join(lift.sort_values(ascending=False).index[:2]) + " above average"
     out.insert(1, "cluster_name", out["cluster"].map(names))
     out = out.reset_index().rename(columns={"index": "zipcode"})
@@ -360,6 +363,61 @@ def cleanliness_vs_sanitation(df311, business, business_text, radius_m=None, ope
 
 # ---------------------------------------------------------------- findings
 
+def strategy_c_patterns(nearest):
+    """RQ3, Strategy C version (descriptive only, no test: C picks businesses by category, so a test
+    would be circular, D20).
+
+    nearest is the COMPLAINT_NEAREST table (top_c_category_group from MATCH_C). Saves the complaint
+    type x Strategy C category table for C-matched complaints and returns one descriptive finding.
+    """
+    data = nearest[nearest["top_c_category_group"].notna()]
+    if data.empty:
+        return []
+    top = data["complaint_type"].value_counts().head(config.RQ3_TOP_TYPES).index
+    kind = data["complaint_type"].where(data["complaint_type"].isin(top), OTHER_TYPES)
+    table = pd.crosstab(kind, data["top_c_category_group"])
+    _save_table(table.reset_index(), config.RQ3_STRATEGY_C)
+    same = (data["top_c_category_group"] == data["nearest_category_group"]).mean()
+    groups = data["top_c_category_group"].value_counts(normalize=True)
+    return [_finding("RQ3", f"Strategy C (descriptive, no test, D20): {len(data):,} complaints matched; its business is "
+                            f"in the same category group as the nearest business (Strategy A) for {100 * same:.0f}%; "
+                            f"most common group {groups.index[0]} ({100 * groups.iloc[0]:.0f}%)",
+                     round(same, 3), None, None)]
+
+
+def load_neighbourhoods():
+    """Neighbourhood polygons (H3 boundary files, S23) with area_km2 in the projected CRS."""
+    import geopandas as gpd
+
+    path = config.NEIGHBORHOODS
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found: download the boundary files (README)")
+    shapes = gpd.read_file(path).rename(columns=config.BOUNDARY_COLUMN_RENAMES)
+    shapes["neighborhood"] = _key(shapes["neighborhood"])
+    shapes = shapes[["neighborhood", "geometry"]].dissolve(by="neighborhood", as_index=False)
+    shapes = shapes.to_crs(config.PROJECTED_CRS)
+    shapes["area_km2"] = shapes.geometry.area / 1e6
+    return shapes
+
+
+def neighbourhood_hotspots(df311, business, areas):
+    """RQ1 by neighbourhood (descriptive only, S23): AREA_SUMMARY_NEIGHBORHOOD and one finding.
+
+    Neighbourhoods are small, so the ranking uses only those of at least config.MIN_AREA_KM2,
+    the same small-area rule as the RQ2 check.
+    """
+    if "neighborhood" not in df311.columns:
+        raise KeyError("neighborhood column missing: re-run clean_311 with the neighbourhood labels (S23)")
+    table = area_summary(df311, business, areas)
+    _save_table(table, config.AREA_SUMMARY_NEIGHBORHOOD)
+    large = table[table["area_km2"] >= config.MIN_AREA_KM2].sort_values("complaints_per_km2", ascending=False)
+    top = "; ".join(f"{r.neighborhood} ({r.complaints_per_km2:,.0f})" for r in large.head(3).itertuples())
+    with_complaints = int((table["complaints"] > 0).sum())
+    return [_finding("RQ1", f"Neighbourhoods (descriptive): {with_complaints} of {len(table)} have complaints; "
+                            f"most complaints per km² among those of at least {config.MIN_AREA_KM2:g} km²: {top}",
+                     None, None, None)]
+
+
 def write_findings(findings):
     """findings.csv: one row per finding, labelled descriptive or statistically supported (D18)."""
     out = pd.DataFrame(findings, columns=["rq", "finding", "statistic", "p_value", "effect_size",
@@ -396,8 +454,11 @@ def run():
 
         for level, path in (("zipcode", config.AREA_SUMMARY_ZIP), ("district", config.AREA_SUMMARY_DISTRICT)):
             _save_table(area_summary(df311, business, areas[level]), path)
+        business["neighborhood"] = _key(business["neighborhood"])
+        df311["neighborhood"] = _key(df311["neighborhood"])
 
         findings = complaint_hotspots(df311, areas)
+        findings += neighbourhood_hotspots(df311, business, load_neighbourhoods())
         hexbin_map(df311, city)
         findings += zip_clusters(df311, areas)
 
@@ -423,7 +484,7 @@ def run():
         _residual_heatmap(rq3_main)
         _category_bar(nearest)
         findings += _rq3_findings(rq3_main, rq3_200, rq3_open)
-        _save_nearest(nearest, df311, business)
+        findings += strategy_c_patterns(_save_nearest(nearest, df311, business))
 
         # RQ4: main (100 m), 200 m re-run and open-only re-run
         rq4 = [cleanliness_vs_sanitation(df311, business, business_text),
@@ -600,6 +661,7 @@ def _save_nearest(nearest, df311, business):
             "n_within_200m", "top_c_business_id", "top_c_category_group"]
     out[cols].to_pickle(config.COMPLAINT_NEAREST)
     log_shape(out[cols], "complaint_nearest", "COMPLAINT_NEAREST")
+    return out[cols]
 
 
 # ---------------------------------------------------------------- figures

@@ -15,7 +15,7 @@ YELP_REVIEW = DATA_RAW / "yelp" / "yelp_academic_dataset_review.json"      # loc
 CITY_LIMITS = BOUNDARIES / "city_limits.geojson"
 ZIP_BOUNDARIES = BOUNDARIES / "zip_codes.geojson"
 COUNCIL_DISTRICTS = BOUNDARIES / "council_districts.geojson"
-NEIGHBORHOODS = BOUNDARIES / "neighborhoods.geojson"      # optional
+NEIGHBORHOODS = BOUNDARIES / "neighborhoods.geojson"      # D16, S23: neighbourhood labels
 
 SOURCES = {
     "311": "https://opendataphilly.org/datasets/311-service-and-information-requests/ (311 Requests for 2025, CSV)",
@@ -139,6 +139,8 @@ RQ3_CROSSTAB = TABLES / "rq3_crosstab.csv"
 RQ3_RESIDUALS = TABLES / "rq3_residuals.csv"
 RQ3_TESTS = TABLES / "rq3_tests.csv"
 RQ4_TESTS = TABLES / "rq4_tests.csv"
+RQ3_STRATEGY_C = TABLES / "rq3_strategy_c.csv"                # descriptive, no test (D20)
+AREA_SUMMARY_NEIGHBORHOOD = TABLES / "area_summary_neighborhood.csv"  # descriptive (S23)
 FIGURE_FILES = {
     "rq1_zip": "rq1_zip_complaints_per_km2.png",
     "rq1_district": "rq1_district_complaints_per_km2.png",

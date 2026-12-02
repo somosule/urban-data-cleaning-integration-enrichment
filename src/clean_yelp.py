@@ -5,7 +5,7 @@ Output: CLEAN_BUSINESS (data/processed, not committed) and three tables in resul
 
 Public functions (see docs/data_contract.md):
     clean_business_fields(df)      trim text, numbers as numbers, rename to the contract
-    add_zip_district(df)           ZIP and council district from each point's location (D04, D16)
+    add_zip_district(df)           ZIP, council district and neighbourhood from each point's location (D04, D16)
     deduplicate_businesses(df)     same business listed twice: keep the open listing (D07)
     normalize_categories(df)       one category_group by the priority rule, plus is_<group> flags (D08)
     category_cluster_check(df)     TF-IDF and k-means on the category labels vs our groups (D22)
@@ -110,19 +110,22 @@ def clean_business_fields(df):
     return log_shape(out, "yelp_business", "clean fields")
 
 
-def add_zip_district(df, zip_path=None, district_path=None):
-    """Give each business the ZIP and council district its point falls in (point in polygon).
+def add_zip_district(df, zip_path=None, district_path=None, neighborhood_path=None):
+    """Give each business the ZIP, council district and neighbourhood its point falls in (point in polygon).
 
     Uses Henrietta's boundary files (D16) with columns renamed by config.BOUNDARY_COLUMN_RENAMES,
-    the same rule clean_311 uses, so both datasets share the same 48 ZIP areas and 10 districts.
+    the same rule clean_311 uses, so both datasets share the same 48 ZIP areas, 10 districts
+    and 159 neighbourhoods (C1).
     Businesses whose point falls in no polygon keep a missing value (flagged, not guessed).
     """
     zip_path = zip_path or config.ZIP_BOUNDARIES
     district_path = district_path or config.COUNCIL_DISTRICTS
+    neighborhood_path = neighborhood_path or config.NEIGHBORHOODS
     points = gpd.GeoDataFrame(df[["business_id"]].copy(),
                               geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     out = df.copy()
-    for path, col in [(zip_path, "zipcode"), (district_path, "district")]:
+    for path, col in [(zip_path, "zipcode"), (district_path, "district"),
+                      (neighborhood_path, "neighborhood")]:
         shapes = gpd.read_file(path).rename(columns=config.BOUNDARY_COLUMN_RENAMES).to_crs("EPSG:4326")
         joined = gpd.sjoin(points, shapes[[col, "geometry"]], how="left", predicate="within")
         joined = joined[~joined.index.duplicated(keep="first")]  # a point on a shared border: keep one
@@ -130,8 +133,9 @@ def add_zip_district(df, zip_path=None, district_path=None):
     differs = (out["zipcode_typed"].notna() & out["zipcode"].notna()
                & (out["zipcode_typed"] != out["zipcode"])).sum()
     print(f"ZIP by location: {out['zipcode'].notna().sum():,} matched; "
-          f"{int(differs):,} differ from the typed ZIP; district: {out['district'].notna().sum():,} matched")
-    return log_shape(out, "yelp_business", "ZIP and district by location")
+          f"{int(differs):,} differ from the typed ZIP; district: {out['district'].notna().sum():,} matched; "
+          f"neighbourhood: {out['neighborhood'].notna().sum():,} matched")
+    return log_shape(out, "yelp_business", "ZIP, district and neighbourhood by location")
 
 
 def deduplicate_businesses(df, map_path=None):
@@ -247,6 +251,7 @@ def handle_missing(df, out_path=None):
         "categories": "keep; category_group is Other and has_categories is False",
         "zipcode": "keep missing (point in no ZIP polygon); excluded from ZIP rates",
         "district": "keep missing (point in no district polygon); excluded from district rates",
+        "neighborhood": "keep missing (point in no neighbourhood polygon); excluded from neighbourhood counts",
         "zipcode_typed": "reference only; zipcode comes from location",
     }
     cols = [c for c in out.columns if not c.startswith("is_") and c != "has_categories"]

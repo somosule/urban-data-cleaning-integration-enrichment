@@ -24,7 +24,7 @@ Status: **Open** (not yet proposed), **Proposed** (evidence in a pull request, w
 | D13 | Time mismatch: Yelp treated as the long-run business environment; RQ2 to RQ4 re-run with open businesses only; text features use reviews from 2018 onwards | Sarah | Mon 30 Nov | S6 | Agreed |
 | D14 | Reading the large review file: stream in chunks of 200,000 and keep reviews of the Philadelphia businesses only (965,305 of 6,990,280) | Sarah | Fri 27 Nov | S4 | Agreed |
 | D15 | Official run and final dataset: run the full pipeline once, on Tue 1 Dec evening once every code task is merged (Wed 2 Dec if code complete slips); tables (CSV) and figures (PNG) are made locally and used in the report only. Nothing is committed under data/ or results/ (no sample, tables, figures, 311 or boundary files): GitHub holds the code and the README, which says how to download every dataset and reproduce every result. Confirmed by Dr Khan by email, Mon 30 Nov. If a bug is found after the official run: fix it in a reviewed pull request, re-run the whole pipeline (never one stage on its own), tag the commit code-complete-2, and the report states which run its numbers come from. The README lists the commands and the expected counts | Sarah | Mon 30 Nov | S20, S21 | Agreed |
-| D16 | Areas: ZIP codes (48) and 2024 council districts (10); neighborhoods (159) if time allows. Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
+| D16 | Areas: ZIP codes (48), 2024 council districts (10) and neighborhoods (159, added Tue 1 Dec in S23). Boundary files from OpenDataPhilly in data/raw/boundaries/ | Henrietta | Fri 27 Nov | H3 | Agreed |
 | D17 | Yelp missing values and invalid locations: flagged, never filled in; nothing dropped in S7 (strategy per column in missing_values_yelp.csv). ZIP and district come from location for all 14,543 businesses; 979 typed ZIPs disagree with the map and are kept as zipcode_typed. Businesses outside the City Limits were already dropped in S4 (D01) | Sarah | Sun 29 Nov | S7 | Agreed |
 | D18 | Statistical tests: Spearman and log-log OLS on log(1 + rate) (RQ2), chi-square with standardized residuals and Cramér's V (RQ3), Spearman (RQ4), counting sanitation complaints within 100 m of each restaurant; RQ1 descriptive; "statistically supported" means p < 0.05 | Sarah | Sat 28 Nov | S6 | Agreed |
 | D19 | Instructor access: invite to the private repo (Yelp's terms rule out a public repo) | Sarah | Mon 30 Nov | A3 | Agreed |
@@ -204,6 +204,12 @@ polygons cover the whole city. In review we found PO-box ZIPs (and the placehold
 so ZIP and district are assigned by location for both datasets (D04, P2 and S7), and 70 Yelp
 businesses outside the city limits are dropped in S4 (acquire.py, D01).
 
+Neighbourhoods (S23, Tue 1 Dec): kept rather than dropped, because the brief allows ZIP,
+neighbourhood or council district and neighbourhoods give the most detailed picture. Each complaint
+and business gets a `neighborhood` column by the same point-in-polygon rule as ZIP and district (C1),
+with `LISTNAME` renamed on load. Points in no polygon stay missing (C6). ZIP codes and districts remain
+the units for the tests (RQ1, RQ2); with 159 small areas, neighbourhood results are descriptive only.
+
 ## D22: Clustering (proposed)
 
 The brief's learning outcomes include clustering, so we do two small analyses: a check of our
@@ -286,7 +292,7 @@ Every rule is applied the same way in cleaning, integration and analysis. Each h
 
 | Rule | What it says | Why |
 |---|---|---|
-| C1 | One location rule: a point is in Philadelphia if it is inside the City Limits boundary (D01, D03); ZIP code and council district come from location for both datasets (D04, D17). | Both datasets must define Philadelphia and its areas the same way, or matches and rates per area would compare different places. |
+| C1 | One location rule: a point is in Philadelphia if it is inside the City Limits boundary (D01, D03); ZIP code, council district and neighbourhood come from location for both datasets (D04, D16, D17). | Both datasets must define Philadelphia and its areas the same way, or matches and rates per area would compare different places. |
 | C2 | Every setting is defined once, in config.py (radius, projection, seed, review window, minimum reviews, review TF-IDF settings, complaint groups, category groups). | Changing a setting in one place changes it everywhere; no stage can silently use a different value. |
 | C3 | Exact complaint_type labels everywhere (trimmed, no title case). | Title case changed 11,865 labels and broke the joins to the keyword map and the D21 lists. |
 | C4 | The 8 category groups and the priority rule (D08) everywhere; Other is never matched. | One group per business means no business is counted twice; Other has no category labels to match on. |
