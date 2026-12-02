@@ -103,6 +103,9 @@ class TestClean311(unittest.TestCase):
         self.assertEqual(result["zipcode"].iloc[0], "19130")
         self.assertTrue(pd.isna(result["district"].iloc[1]))
         self.assertTrue(pd.isna(result["zipcode"].iloc[1]))
+        self.assertIn("neighborhood", result.columns)
+        self.assertTrue(pd.notna(result["neighborhood"].iloc[0]))   # a point in the city has a neighbourhood
+        self.assertTrue(pd.isna(result["neighborhood"].iloc[1]))    # no location: missing, not guessed
 
     def test_clean_coordinates_outside_city_limits(self):
         df = pd.DataFrame({"lat": ["40.20"], "lon": ["-75.16"]})
@@ -120,6 +123,10 @@ class TestClean311(unittest.TestCase):
                 clean_311.clean_coordinates(df)
 
         with patch.object(clean_311, "ZIP_BOUNDARIES", Path("missing-zip-boundary.geojson")):
+            with self.assertRaises(FileNotFoundError):
+                clean_311.add_district(df)
+
+        with patch.object(clean_311, "NEIGHBORHOODS", Path("missing-neighborhood-boundary.geojson")):
             with self.assertRaises(FileNotFoundError):
                 clean_311.add_district(df)
 

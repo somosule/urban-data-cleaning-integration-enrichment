@@ -27,7 +27,7 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 
 1. `service_request_id` and `business_id` are never changed at any stage.
 2. Every match table has a `strategy` column (`A`, `B` or `C`) and the columns below, so the three can be stacked.
-3. ZIP codes and council districts are assigned the same way in both datasets: from location, by
+3. ZIP codes, council districts and neighbourhoods are assigned the same way in both datasets: from location, by
    point in polygon with the H3 boundary files (D04, D16). The typed ZIP is kept as `zipcode_typed`.
 4. Boundary columns are renamed on load with `BOUNDARY_COLUMN_RENAMES` in config.py
    (`CODE` to `zipcode`, `DISTRICT` to `district`, `LISTNAME` to `neighborhood`). Files in
@@ -40,8 +40,8 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `ACQ_311` | acquire (S4) | the raw 20 columns, as text |
 | `ACQ_BUSINESS` | acquire (S4) | Yelp business fields for the 14,565 businesses inside the City Limits (D01) |
 | `ACQ_REVIEWS` | acquire (S4) | `review_id, user_id, business_id, stars, useful, funny, cool, text, date` (reviews of those businesses) |
-| `CLEAN_311` | clean_311 (P2) | `service_request_id, complaint_type, service_name, agency_responsible, status, status_notes, requested_datetime, closed_datetime, days_to_close, month, weekday, hour, address, zipcode, zipcode_typed, lat, lon, district, has_location, is_service_not_needed, auto_closed, close_outlier` |
-| `CLEAN_BUSINESS` | clean_yelp (S7) | `business_id, name, categories, has_categories, category_group, stars, review_count, is_open, address, zipcode, zipcode_typed, lat, lon, district, is_<group> flags` |
+| `CLEAN_311` | clean_311 (P2) | `service_request_id, complaint_type, service_name, agency_responsible, status, status_notes, requested_datetime, closed_datetime, days_to_close, month, weekday, hour, address, zipcode, zipcode_typed, lat, lon, district, neighborhood, has_location, is_service_not_needed, auto_closed, close_outlier` |
+| `CLEAN_BUSINESS` | clean_yelp (S7) | `business_id, name, categories, has_categories, category_group, stars, review_count, is_open, address, zipcode, zipcode_typed, lat, lon, district, neighborhood, is_<group> flags` |
 | `BUSINESS_TEXT` | text_features (H5) | `business_id, n_reviews, cleanliness_rate` |
 | `MATCH_A` | integrate_geo (P3) | `service_request_id, business_id, distance_m, rank, similarity (empty), strategy='A', n_within_radius, is_open`; up to 5 nearest businesses per located complaint |
 | `MATCH_B` | integrate_features (P4) | `service_request_id, complaint_type, category_group, similarity, strategy='B'` |
@@ -54,6 +54,8 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `AREA_SUMMARY_ZIP`, `AREA_SUMMARY_DISTRICT` | analysis (H6) | `zipcode` or `district, area_km2, complaints, complaints_business, complaints_non_business, complaints_per_km2, business_complaints_per_km2, non_business_complaints_per_km2, businesses, businesses_open, businesses_per_km2, businesses_open_per_km2, n_<category_group>` (made locally, not committed: D15) |
 | `CATEGORY_CLUSTER_CHECK` | clean_yelp (S7) | crosstab of k-means cluster by `category_group` (counts only; made locally, not committed: D15) |
 | `ZIP_CLUSTERS` | analysis (H6) | `zipcode, cluster, cluster_name` plus the complaint-type shares (made locally, not committed: D15) |
+| `AREA_SUMMARY_NEIGHBORHOOD` | analysis (H6, S23) | `neighborhood` plus the same columns as `AREA_SUMMARY_ZIP`; descriptive only (made locally, not committed: D15) |
+| `RQ3_STRATEGY_C` | analysis (H6) | complaint type x Strategy C category group, C-matched complaints only; descriptive, no test (D20) (made locally, not committed: D15) |
 | `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
 
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group cosine scores

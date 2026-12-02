@@ -8,7 +8,7 @@ Public functions (see docs/data_contract.md):
     clean_coordinates(df)          invalid, zero, swapped and outside-city points become missing
     clean_addresses(df)            the '-' placeholder becomes missing
     clean_zip_codes(df)            5-digit text; non-191 codes become missing
-    add_district(df)               spatial join to ZIP codes and council districts
+    add_district(df)               spatial join to ZIP codes, council districts and neighbourhoods
     deduplicate(df)                same complaint_type, address and Eastern-time day; keep earliest
     flag_close_outliers(df)        auto_closed and close_outlier flags (IQR rule)
     handle_missing(df)             per-column strategy; writes missing_values_311.csv
@@ -34,6 +34,7 @@ from .config import (
     CITY_LIMITS,
     COUNCIL_DISTRICTS,
     LOCAL_TZ,
+    NEIGHBORHOODS,
     PHILLY_ZIP_PREFIX,
     TABLES,
     ZIP_BOUNDARIES,
@@ -201,10 +202,14 @@ def _join_boundary(points, boundary, value_column):
 
 
 def add_district(df):
-    """Assign ZIP codes and council districts by location."""
+    """Assign ZIP codes, council districts and neighbourhoods by location (D04, D16, C1).
+
+    Points in no polygon keep a missing value: flagged, never guessed (C6).
+    """
     result = _copy(df)
     zip_boundaries = _read_boundary(ZIP_BOUNDARIES)
     district_boundaries = _read_boundary(COUNCIL_DISTRICTS)
+    neighborhood_boundaries = _read_boundary(NEIGHBORHOODS)
 
     lat = _to_numeric(result["lat"]) if "lat" in result.columns else pd.Series(np.nan, index=result.index)
     lon = _to_numeric(result["lon"]) if "lon" in result.columns else pd.Series(np.nan, index=result.index)
@@ -220,14 +225,18 @@ def add_district(df):
     if len(points):
         zip_values = _join_boundary(points, zip_boundaries, "zipcode")
         district_values = _join_boundary(points, district_boundaries, "district")
+        neighborhood_values = _join_boundary(points, neighborhood_boundaries, "neighborhood")
         zip_values = zip_values.astype("string")
+        neighborhood_values = neighborhood_values.astype("string")
     else:
         zip_values = pd.Series(dtype="object")
         district_values = pd.Series(dtype="object")
+        neighborhood_values = pd.Series(dtype="object")
 
     positions_index = pd.Series(np.arange(len(result)))
     result["zipcode"] = positions_index.map(zip_values).to_numpy()
     result["district"] = positions_index.map(district_values).to_numpy()
+    result["neighborhood"] = positions_index.map(neighborhood_values).to_numpy()
     return result
 
 
@@ -431,6 +440,7 @@ def run():
             "lat",
             "lon",
             "district",
+            "neighborhood",
             "has_location",
             "is_service_not_needed",
             "auto_closed",
