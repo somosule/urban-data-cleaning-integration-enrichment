@@ -129,6 +129,7 @@ RQ4_BINS = 10                    # RQ4 figure: restaurants binned into tenths by
 BOOTSTRAP_RESAMPLES = 1000       # RQ2: bootstrap of the slope difference (RANDOM_SEED)
 HEXBIN_SIZE_M = 300              # RQ1: hexagons about 300 m across
 FIGURE_SOURCE = "Source: Philadelphia 311 Service Requests 2025 (OpenDataPhilly); Yelp Open Dataset (2022 snapshot)"
+FIGURE_SOURCE_311 = "Source: Philadelphia 311 Service Requests 2025 (OpenDataPhilly)"   # figures that use only 311 data (H7)
 
 # ---- H6 outputs (made locally, not committed: D15) ----
 CONCENTRATION = TABLES / "rq1_concentration.csv"
@@ -152,4 +153,5 @@ FIGURE_FILES = {
     "rq3_residuals": "rq3_residual_heat_map.png",
     "rq3_categories": "rq3_nearest_category.png",
     "rq4": "rq4_cleanliness_vs_sanitation.png",
+    "strategy_comparison": "strategy_comparison.png",   # H7: A/B/C match rates
 }

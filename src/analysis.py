@@ -16,6 +16,7 @@ Public functions (see docs/data_contract.md):
     load_neighbourhoods()            neighbourhood polygons with area_km2 (S23)
     neighbourhood_hotspots(df311, business, areas) RQ1 by neighbourhood, descriptive (S23)
     write_findings(findings)         findings.csv with descriptive or statistical labels
+    strategy_comparison_chart(comparison) A/B/C match rates on located complaints (H7)
     run()                            run every analysis, main and checks (SENSITIVITY_RADIUS_M, open-only)
 
 Every setting comes from config.py (C2). Results are made locally and not committed (D15).
@@ -163,9 +164,12 @@ def complaint_hotspots(df311, areas):
 
     if "geometry" in areas["zipcode"].columns:
         zip_map = areas["zipcode"].merge(zips.drop(columns="area_km2"), on="zipcode", how="left")
+        top_rate = zips.sort_values("complaints_per_km2").iloc[-1]
         _choropleth(zip_map, "complaints_per_km2", "Complaints per km²",
-                    f"Complaints concentrate in {_number_word(n_top)} ZIP codes "
-                    f"({top_share:.0f}% of all complaints)", config.FIGURE_FILES["rq1_zip"])
+                    f"Complaint rates are highest in ZIP {top_rate['zipcode']} "
+                    f"({top_rate['complaints_per_km2']:,.0f} per km²)", config.FIGURE_FILES["rq1_zip"],
+                    extra=f"The {_number_word(n_top)} ZIP codes with the most complaints (by count) hold "
+                          f"{top_share:.1f}% of them")
         districts = area_summary(df311, None, areas["district"])
         top_district = districts.sort_values("complaints_per_km2").iloc[-1]
         district_map = areas["district"].merge(districts.drop(columns="area_km2"), on="district", how="left")
@@ -196,7 +200,8 @@ def hexbin_map(df311, city=None):
     peak = int(hb.get_array().max())
     _map_axes(ax)
     _finish(fig, ax, f"Complaints cluster in small hotspots (up to {peak:,} in one hexagon)",
-            config.FIGURE_FILES["rq1_hexbin"], extra=f"{len(located):,} located complaints")
+            config.FIGURE_FILES["rq1_hexbin"], extra=f"{len(located):,} located complaints",
+            source=config.FIGURE_SOURCE_311)
 
 
 def zip_clusters(df311, areas):
@@ -432,6 +437,47 @@ def write_findings(findings):
 
 # ---------------------------------------------------------------- run
 
+def strategy_comparison_chart(comparison):
+    """H7: match rates of Strategies A, B and C on the located complaints, with B and C at the check thresholds.
+
+    comparison: the one-row STRATEGY_COMPARISON table from integrate_hybrid (P5). Saves the figure and
+    returns the rows it plotted (strategy, setting, matched, rate).
+    """
+    row = comparison.iloc[0]
+    located = int(row["located_complaints"])
+    t_main = config.SIMILARITY_THRESHOLD
+    rows = [("A", f"within {config.MATCH_RADIUS_M} m", row["A_matched"], row["A_match_rate"], True)]
+    for s in ("B", "C"):
+        for t in config.SIMILARITY_THRESHOLDS_TO_COMPARE:
+            main = abs(t - t_main) < 1e-9
+            col = f"{s}_matched" if main else f"{s}_matched_{t}"
+            rate = f"{s}_match_rate" if main else f"{s}_match_rate_{t}"
+            rows.append((s, f"threshold {t}" + (" (main)" if main else " (check)"), row[col], row[rate], main))
+    plotted = pd.DataFrame(rows, columns=["strategy", "setting", "matched", "rate", "main"])
+
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    colours = {"A": OKABE_ITO[4], "B": OKABE_ITO[0], "C": OKABE_ITO[2]}
+    labels = [f"{r.strategy}: {r.setting}" for r in plotted.itertuples()]
+    y = np.arange(len(plotted))[::-1]
+    for yi, r in zip(y, plotted.itertuples()):
+        ax.barh(yi, 100 * r.rate, color=colours[r.strategy], hatch=None if r.main else "//",
+                edgecolor="black" if r.main else colours[r.strategy], linewidth=0.8,
+                alpha=1.0 if r.main else 0.55)
+        ax.text(100 * r.rate + 0.6, yi, f"{100 * r.rate:.1f}% ({int(r.matched):,})", va="center", fontsize=8)
+    ax.set_yticks(y, labels, fontsize=9)
+    ax.set_xlim(0, max(100 * plotted["rate"].max() * 1.25, 10))
+    ax.set_xlabel(f"Located complaints matched (% of {located:,})")
+    handles = [plt.Rectangle((0, 0), 1, 1, facecolor="#999999", edgecolor="black"),
+               plt.Rectangle((0, 0), 1, 1, facecolor="#999999", hatch="//", alpha=0.55)]
+    ax.legend(handles, ["Main setting", "Check setting"], fontsize=8, loc="lower right")
+    main = plotted[plotted["main"]].set_index("strategy")["rate"]
+    _finish(fig, ax, f"Distance alone links {100 * main['A']:.0f}% of complaints; "
+                     f"needing distance and meaning (C) links {100 * main['C']:.0f}%",
+            config.FIGURE_FILES["strategy_comparison"],
+            extra="A: distance (D10); B: complaint type and category similarity (D11); C: both (D12)")
+    return plotted
+
+
 def run():
     """Run every analysis: main results, the 200 m re-run, the open-only re-run and the small-ZIP check."""
     for path, made_by in [(config.CLEAN_311, "clean_311"), (config.CLEAN_BUSINESS, "clean_yelp"),
@@ -493,6 +539,9 @@ def run():
         _save_table(pd.DataFrame([r for r, _ in rq4]), config.RQ4_TESTS)
         _rq4_figure(rq4[0][1], rq4[0][0])
         findings += _rq4_findings(*[r for r, _ in rq4])
+
+        if config.STRATEGY_COMPARISON.exists():
+            strategy_comparison_chart(pd.read_csv(config.STRATEGY_COMPARISON))
 
         out = write_findings(findings)
         print(out[["rq", "label", "finding"]].to_string(index=False))
@@ -666,9 +715,9 @@ def _save_nearest(nearest, df311, business):
 
 # ---------------------------------------------------------------- figures
 
-def _finish(fig, ax, title, filename, extra=None):
+def _finish(fig, ax, title, filename, extra=None, source=None):
     ax.set_title(title, fontsize=12, loc="left")
-    source = config.FIGURE_SOURCE + (f". {extra}" if extra else "")
+    source = (source or config.FIGURE_SOURCE) + (f". {extra}" if extra else "")
     fig.text(0.01, 0.005, source, fontsize=7, color="#444444", ha="left", va="bottom")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(config.FIGURES / filename, dpi=200)
@@ -676,13 +725,11 @@ def _finish(fig, ax, title, filename, extra=None):
 
 
 def _map_axes(ax):
-    ax.set_xlabel("Easting (m, UTM zone 18N)")
-    ax.set_ylabel("Northing (m, UTM zone 18N)")
-    ax.ticklabel_format(style="plain")
-    ax.tick_params(labelsize=7)
+    """Maps show places, not coordinates: no UTM tick numbers (H7); the projection is named in the source line."""
+    ax.set_axis_off()
 
 
-def _choropleth(gdf, column, label, title, filename, label_column=None):
+def _choropleth(gdf, column, label, title, filename, label_column=None, extra=None):
     fig, ax = plt.subplots(figsize=(8, 8))
     gdf.plot(column=column, cmap="cividis", linewidth=0.4, edgecolor="white", ax=ax, legend=True,
              legend_kwds={"label": label, "shrink": 0.7},
@@ -692,7 +739,7 @@ def _choropleth(gdf, column, label, title, filename, label_column=None):
             p = r.geometry.representative_point()
             ax.annotate(str(r[label_column]), (p.x, p.y), ha="center", fontsize=7, color="white")
     _map_axes(ax)
-    _finish(fig, ax, title, filename)
+    _finish(fig, ax, title, filename, extra=extra, source=config.FIGURE_SOURCE_311)
 
 
 def _top_type_maps(df311, zip_shapes):
@@ -709,7 +756,8 @@ def _top_type_maps(df311, zip_shapes):
     top = df311["complaint_type"].value_counts().index[0]
     fig.suptitle(f"The four most common complaint types have different hotspots ({top} is the largest)",
                  fontsize=12, x=0.01, ha="left")
-    fig.text(0.01, 0.005, config.FIGURE_SOURCE + ". Rates per km² by ZIP code.", fontsize=7, color="#444444")
+    fig.text(0.01, 0.005, config.FIGURE_SOURCE_311 + ". Rates per km² by ZIP code; each panel has its own "
+             "colour scale, so compare patterns, not shades, across panels.", fontsize=7, color="#444444")
     fig.tight_layout(rect=(0, 0.03, 1, 0.97))
     fig.savefig(config.FIGURES / config.FIGURE_FILES["rq1_top_types"], dpi=200)
     plt.close(fig)
@@ -740,7 +788,7 @@ def _monthly_figure(monthly, peak):
     ax2.legend(title="Top complaint types", fontsize=8, title_fontsize=8, ncol=2)
     ax1.set_title(f"Complaints peak in {_month_name(peak['month_num'])}, with seasonal swings by type",
                   fontsize=12, loc="left")
-    fig.text(0.01, 0.005, config.FIGURE_SOURCE, fontsize=7, color="#444444")
+    fig.text(0.01, 0.005, config.FIGURE_SOURCE_311, fontsize=7, color="#444444")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(config.FIGURES / config.FIGURE_FILES["rq1_monthly"], dpi=200)
     plt.close(fig)
@@ -764,7 +812,8 @@ def _cluster_map(gdf, k):
               loc="lower right")
     _map_axes(ax)
     _finish(fig, ax, f"Philadelphia has {_number_word(k)} types of ZIP code by complaint mix",
-            config.FIGURE_FILES["rq1_clusters"], extra="k-means on complaint-type shares; k by silhouette score")
+            config.FIGURE_FILES["rq1_clusters"], extra="k-means on complaint-type shares; k by silhouette score",
+            source=config.FIGURE_SOURCE_311)
 
 
 def _density_figure(zips, main):
