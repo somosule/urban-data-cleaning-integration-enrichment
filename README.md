@@ -20,7 +20,8 @@ src/
   integrate_hybrid.py  Phase 3: Strategy C (hybrid) and the comparison
   analysis.py          Phase 4: analysis and findings
 tests/                 one test file per module (unittest)
-docs/                  data_contract.md, decisions.md, profile_findings.md, keyword map
+docs/                  data_contract.md, decisions.md, analysis_plan.md, profile_findings.md,
+                       evidence_notes.md, keyword map
 notebooks/             data profile notebook
 data/raw/              original data, never modified (downloaded by each person; not committed)
 data/processed/        everything the pipeline produces (not committed)
@@ -31,7 +32,7 @@ reports/               report drafts
 
 ## Set-up
 
-Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on your version, tell Sarah). Check with `python3 --version`. Package versions are pinned in `requirements.txt` so everyone gets the same results.
+Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on your version, tell Sarah). Check with `python3 --version` (on Windows, type `python` wherever this README says `python3`). Package versions are pinned in `requirements.txt` so everyone gets the same results.
 
 1. Accept the GitHub invite, then clone the repo and open the folder in VS Code.
 2. Create and activate a virtual environment, install packages and the NLTK data:
@@ -41,13 +42,14 @@ Requires **Python 3.12 or later** (tested on 3.14.7; if `pip install` fails on y
    pip install -r requirements.txt
    python -m nltk.downloader stopwords wordnet
    ```
-3. Check the set-up: `python -m unittest discover -v -s tests` (no errors or failures; tests for stages not yet written show as skipped).
+3. Download the data (next section). The tests read the boundary files, so run them once the data is in place
+   (see "Check the set-up" at the end of the Data section).
 
 ## Data
 
 | Dataset | How to get it | Where it goes |
 |---|---|---|
-| Philadelphia 311 Requests for 2025 | **Each person downloads it** (public city data). On https://opendataphilly.org/datasets/311-service-and-information-requests/ download **311 Requests for 2025 (CSV)**, save it as `data/raw/311_requests_2025.csv`, then run `gzip -n data/raw/311_requests_2025.csv`. We downloaded it on 25 Nov 2026. | `data/raw/311_requests_2025.csv.gz` |
+| Philadelphia 311 Requests for 2025 | **Each person downloads it** (public city data). On https://opendataphilly.org/datasets/311-service-and-information-requests/ download **311 Requests for 2025 (CSV)**, save it as `data/raw/311_requests_2025.csv`, then run `gzip -n data/raw/311_requests_2025.csv` (Windows has no `gzip`: run `python -c "import gzip,shutil; shutil.copyfileobj(open('data/raw/311_requests_2025.csv','rb'), gzip.open('data/raw/311_requests_2025.csv.gz','wb'))"`; the compressed file's checksum then differs, so check its 518,841 rows instead). We downloaded it on 25 Nov 2026. | `data/raw/311_requests_2025.csv.gz` |
 | Boundary files (City Limits, ZIP codes, council districts, neighborhoods) | **Each person downloads them** (public city data, GeoJSON) from OpenDataPhilly: City Limits (https://opendataphilly.org/datasets/city-limits/), ZIP Codes, polygon (https://opendataphilly.org/datasets/zip-codes/), City Council Districts 2024 (https://opendataphilly.org/datasets/city-council-districts/) and Philadelphia Neighborhoods (https://opendataphilly.org/datasets/philadelphia-neighborhoods). Save them with the names in the next column. | `data/raw/boundaries/`: `.gitkeep`, `city_limits.geojson`, `council_districts.geojson`, `neighborhoods.geojson`, `zip_codes.geojson` |
 | Yelp Open Dataset (business and review files) | **Each person downloads it** from https://www.yelp.com/dataset (clicking download accepts Yelp's Dataset Terms of Use; snapshot dated 19 Jan 2022). Unzip and keep only the two files below; delete user, tip and checkin. | `data/raw/yelp/yelp_academic_dataset_business.json` and `data/raw/yelp/yelp_academic_dataset_review.json` |
 
@@ -73,6 +75,12 @@ After `python -m src.acquire`, check the Philadelphia review file has **965,305*
 
 The 311 data and the Yelp Open Dataset can be updated after the dates above, so a later download may give slightly different numbers. The checksums above identify the exact versions we used.
 
+### Check the set-up
+
+With the data in place, run `python3 -m unittest discover -v -s tests`: every test passes, with no errors or
+failures. (Four tests in `test_clean_311.py` read the real boundary files, so they fail with "Boundary file not
+found" if the boundary files are missing.)
+
 ## Running the pipeline
 
 ```bash
@@ -81,13 +89,17 @@ python run_pipeline.py --stage clean   # one stage: acquire, clean, text, integr
 ```
 
 Runtime and peak memory for each stage are written to `results/tables/runtime_log.csv`; row and column counts after every step to `results/tables/row_counts.csv`.
+A full run starts both logs fresh; a single-stage run (`--stage`) adds its rows to the existing logs.
 
 ### Reproducing the official run
 
-The report's numbers come from one full run of the code tagged `code-complete` (decision D15). To reproduce it:
+The report's numbers come from the official run of the code tagged `code-complete` (Tue 1 Dec 2026, D15).
+The H7 figure changes (PR #20: the A/B/C chart, source lines and map tidy-up) changed figures but no numbers;
+the whole pipeline was then re-run and that commit tagged `code-complete-2`, which the report's figures come from.
+To reproduce everything:
 
 ```bash
-git checkout code-complete
+git checkout code-complete-2
 python -m unittest discover tests        # all tests pass
 python run_pipeline.py                   # all stages; starts fresh row and runtime logs
 ```
@@ -101,7 +113,7 @@ from the official run (Tue 1 Dec 2026):
 | 311 after Information Requests are removed | 233,365 |
 | 311 after duplicates are removed (cleaned) | 224,304 |
 | 311 complaints without a valid location | 1,298 (223,006 have one) |
-| 311 complaints with a neighbourhood | 222,992 |
+| 311 complaints with a neighbourhood | 222,992 (see the check below the table) |
 | Yelp businesses inside the City Limits | 14,565 |
 | Yelp businesses with a neighbourhood | 14,562 |
 | Yelp businesses after duplicate listings are removed | 14,543 |
@@ -109,15 +121,30 @@ from the official run (Tue 1 Dec 2026):
 | Reviews from 2018 onwards (after exact repeats are removed) | 308,990 |
 | Businesses with a cleanliness rate (10 or more reviews) | 5,503 |
 | Strategy A: located complaints with a business within 100 m | 96,930 of 223,006 (43.5%) |
-| Strategy B: complaints whose type matches a category group (threshold 0.2) | 35,531 (15.9%; 7 of 85 types) |
-| Strategy C: complaints with a nearby business of a matching group | 13,701 (6.1%) |
+| Strategy B: located complaints whose type matches a category group (threshold 0.2) | 35,531 of 223,006 (15.9%; 7 of 85 types) |
+| Strategy C: located complaints with a nearby business of a matching group | 13,701 of 223,006 (6.1%) |
+
+All three strategies are compared on the same 223,006 located complaints (C8). The match files themselves count
+all complaints, so `MATCH_B` has 35,541 rows (10 more, without a location) and `integrated_summary.csv` gives C
+as a share of all 224,304 cleaned complaints.
+
+The neighbourhood counts are not steps in `row_counts.csv`. The business count is printed by the clean stage
+("neighbourhood: 14,562 matched", before duplicate listings are removed); check the complaint count with:
+
+```bash
+python3 -c "import pandas as pd; d=pd.read_pickle('data/processed/311_clean.pkl'); print(d['neighborhood'].notna().sum())"
+```
+
+On another machine, the A/C category agreement in `strategy_comparison.csv` can differ by a few complaints
+(8,964 rather than 8,966 in the fresh-clone check, H8), because businesses at exactly the same distance can be
+ordered differently. No count above and no finding changes.
 
 If a bug is found after the official run, it is fixed in a reviewed pull request, the whole pipeline is re-run and the
-commit is tagged `code-complete-2`; the report states which run its numbers come from (D15).
+commit is tagged `code-complete-3`; the report states which run its numbers come from (D15).
 
 ## Outputs
 
-Results are **not committed** to GitHub. Results are not committed on the instructor's guidance given in class on Mon 30 Nov 2026 and confirmed by email the same day (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
+Results are **not committed** to GitHub, on the instructor's guidance given in class on Mon 30 Nov 2026 and confirmed by email the same day (Yelp's terms; the code and this README reproduce every table and figure in the report). Running the pipeline writes every table to `results/tables/`
 (CSV) and every figure to `results/figures/` (PNG) on your own machine; the report shows them. No Yelp
 rows, names, addresses or review text appear in any output.
 
@@ -139,6 +166,7 @@ Report table and figure numbers are added when the report is final.
 | RQ3: residuals, complaint type by nearest business category | `rq3_residual_heat_map.png` |
 | RQ3: nearest business category within 100 m | `rq3_nearest_category.png` |
 | RQ4: restaurant cleanliness rate against nearby sanitation complaints | `rq4_cleanliness_vs_sanitation.png` |
+| Integration: match rates of Strategies A, B and C, with threshold checks | `strategy_comparison.png` |
 
 **Tables** (`results/tables/`)
 
@@ -165,6 +193,42 @@ Report table and figure numbers are added when the report is final.
 | RQ4: tests and checks | `rq4_tests.csv` | `analyze` |
 | Every finding, labelled descriptive or statistically supported | `findings.csv` | `analyze` |
 | Runtime and peak memory per stage | `runtime_log.csv` | every stage |
+
+## Interpreting the outputs
+
+**Which outputs answer which question**
+
+| Question | Tables | Figures |
+|---|---|---|
+| Integration: how the three strategies compare | `strategy_comparison.csv`, `strategy_a_radius.csv`, `strategy_b_report.csv` | `strategy_comparison.png` |
+| RQ1: where and when complaints concentrate | `area_summary_zip.csv`, `area_summary_district.csv`, `area_summary_neighborhood.csv`, `rq1_*.csv`, `zip_clusters.csv` | `rq1_*.png` |
+| RQ2: business density and complaints | `rq2_density_tests.csv` | `rq2_density_vs_complaints.png` |
+| RQ3: complaints by nearest business category | `rq3_crosstab.csv`, `rq3_residuals.csv`, `rq3_tests.csv` (`rq3_strategy_c.csv` is descriptive) | `rq3_residual_heat_map.png`, `rq3_nearest_category.png` |
+| RQ4: restaurant cleanliness and sanitation complaints | `rq4_tests.csv` | `rq4_cleanliness_vs_sanitation.png` |
+
+**Reading `findings.csv`** (one row per finding, D18)
+
+- `label` is **statistically supported** when the finding rests on a test with p < 0.05, and **descriptive** when it
+  is a pattern with no test (for example a map or a ranking) or a test with p of 0.05 or more.
+- `effect_size` gives the size of the effect (Spearman rho, regression slope or Cramér's V). With over 200,000
+  complaints even a tiny effect can be significant, so read the effect size as well as the label: RQ3's Cramér's V of
+  0.065 and RQ4's rho of -0.09 are statistically supported but very weak.
+- `robust_open_only` is `yes` when re-running with open businesses only (the time-mismatch check, D13) gives the
+  same direction and the same significance decision.
+- Rows whose finding starts with "Check" change one setting from the main analysis, for example the 200 m radius
+  (C12). The main results always use the main settings.
+
+**Reading the other outputs**
+
+- Rates are per km² of land in each area, so large areas do not look busy just because they are large. RQ2 uses
+  log(1 + rate), so areas with a zero stay in the analysis.
+- In `rq3_residuals.csv` and its heat map, a value beyond +2 means a complaint type is more common near that
+  business category than expected, and beyond -2 less common.
+- The cleanliness rate (RQ4) is the share of a business's reviews since 2018 that mention cleanliness, praise or
+  complaint alike: it measures how much customers talk about cleanliness, not a hygiene score (D09).
+- **Results show association, not cause.** Areas with more businesses also have more people, traffic and buildings;
+  Yelp's snapshot ends in January 2022 while the complaints are from 2025 (D13); and 311 records only the problems
+  people report.
 
 ## How we work
 
