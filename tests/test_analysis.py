@@ -279,6 +279,22 @@ class TestAnalysis(unittest.TestCase):
         self.assertEqual(wider.set_index("business_id").loc["r1", "sanitation_within"], 2)
         self.assertEqual(result["restaurants"], 2)
 
+    def test_strategy_comparison_chart(self):
+        comparison = pd.DataFrame([{
+            "located_complaints": 1000, "A_matched": 400, "A_match_rate": 0.4,
+            "B_matched": 150, "B_match_rate": 0.15, "C_matched": 60, "C_match_rate": 0.06,
+            "B_matched_0.1": 200, "B_match_rate_0.1": 0.2, "C_matched_0.1": 70, "C_match_rate_0.1": 0.07,
+            "B_matched_0.3": 30, "B_match_rate_0.3": 0.03, "C_matched_0.3": 10, "C_match_rate_0.3": 0.01}])
+
+        plotted = analysis.strategy_comparison_chart(comparison)
+
+        self.assertTrue((config.FIGURES / config.FIGURE_FILES["strategy_comparison"]).exists())
+        self.assertEqual(plotted["strategy"].tolist(), ["A", "B", "B", "B", "C", "C", "C"])
+        self.assertEqual(int(plotted["main"].sum()), 3)                     # A, B at 0.2, C at 0.2
+        main = plotted[plotted["main"]].set_index("strategy")["matched"].tolist()
+        self.assertEqual(main, [400, 150, 60])
+        self.assertEqual(plotted.loc[1, "matched"], 200)                    # B at the 0.1 check
+
     def test_write_findings(self):
         findings = [analysis._finding("RQ1", "descriptive pattern", None, None, None),
                     analysis._finding("RQ2", "tested, significant", 0.5, 0.01, 0.5, "yes"),

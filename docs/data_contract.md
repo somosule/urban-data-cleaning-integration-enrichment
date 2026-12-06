@@ -57,6 +57,14 @@ Read every raw file with IDs and ZIP codes as text (`dtype=str`). Never modify `
 | `AREA_SUMMARY_NEIGHBORHOOD` | analysis (H6, S23) | `neighborhood` plus the same columns as `AREA_SUMMARY_ZIP`; descriptive only (made locally, not committed: D15) |
 | `RQ3_STRATEGY_C` | analysis (H6) | complaint type x Strategy C category group, C-matched complaints only; descriptive, no test (D20) (made locally, not committed: D15) |
 | `FINDINGS` | analysis (H6) | `rq, finding, statistic, p_value, effect_size, label, robust_open_only`; `label` is `descriptive` or `statistically supported` |
+| `CONCENTRATION` | analysis (H6) | `zip_codes, top_zip_codes, complaints_with_zip, top_share_pct, top_area_share_pct, top_zipcodes`; ZIPs ranked by complaint count (CONCENTRATION_TOP_SHARE) |
+| `MONTHLY_COUNTS` | analysis (H6) | `complaint_type, month_num, complaints`; all complaints plus the top TOP_TYPES_MONTHLY types, months 1 to 12 in Eastern time |
+| `ZIP_CLUSTER_SCORES` | analysis (H6) | `k, silhouette` for k in CLUSTER_K_RANGE (D22b) |
+| `RQ2_TESTS` | analysis (H6) | `complaints, zips, spearman_rho, spearman_p, slope, slope_ci_low, slope_ci_high, slope_p, open_only, min_area_km2, slope_difference, interaction_p, bootstrap_ci_low, bootstrap_ci_high, check`; one row per complaint group and check (main, open only, ZIPs of at least MIN_AREA_KM2) |
+| `RQ3_CROSSTAB` | analysis (H6) | complaint type (top RQ3_TOP_TYPES plus Other types) x nearest category group within NEAREST_RADIUS_M, counts (Strategy A, D20) |
+| `RQ3_RESIDUALS` | analysis (H6) | same shape as `RQ3_CROSSTAB`; adjusted standardized residuals |
+| `RQ3_TESTS` | analysis (H6) | `check, complaints, chi2, dof, p_value, cramers_v, excluded_other`; main, SENSITIVITY_RADIUS_M and open-only rows |
+| `RQ4_TESTS` | analysis (H6) | `restaurants, radius_m, open_only, sanitation_complaints, spearman_rho, spearman_p, rho_per_business, p_per_business, median_sanitation_within`; main, SENSITIVITY_RADIUS_M and open-only rows |
 
 `complaint_category_similarity(df311, business)` returns a table of complaint_type x category_group cosine scores
 between 0 and 1, with Jaccard similarity as a check column. Group documents use the Yelp category labels
@@ -65,6 +73,13 @@ Strategy C uses those cosine scores: businesses within 100 m whose category grou
 are ranked by `similarity * (1 - distance_m / 100)`, with nearer businesses breaking score ties.
 The integrated dataset and comparison outputs are written locally and are not committed (D15); no sample
 dataset is produced.
+
+## Figures (analysis, H6 and H7)
+
+Every figure is made by `analysis.run()` into `results/figures/` (not committed: D15); file names are in
+`FIGURE_FILES` in config.py. Figures that use only 311 data (the ZIP, district, top-types, monthly, hexbin
+and cluster figures) carry `FIGURE_SOURCE_311`; figures that also use Yelp carry `FIGURE_SOURCE`.
+`strategy_comparison_chart()` draws the A/B/C match rates from `STRATEGY_COMPARISON`.
 
 ## Complaint groups (D21)
 
